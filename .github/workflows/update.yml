@@ -1,6 +1,11 @@
 name: 更新拚座資料
 on:
   workflow_dispatch:
+    inputs:
+      verify:
+        description: 核對兩種座位資料是否一致
+        type: boolean
+        default: false
   schedule:
     # 台灣時間 05:23 到 23:23，每小時一次（這裡用的是 UTC）
     - cron: '23 21-23,0-15 * * *'
@@ -32,6 +37,7 @@ jobs:
         env:
           TDX_CLIENT_ID: ${{ secrets.TDX_CLIENT_ID }}
           TDX_CLIENT_SECRET: ${{ secrets.TDX_CLIENT_SECRET }}
+          VERIFY: ${{ inputs.verify }}
       - uses: actions/cache/save@v5
         with:
           path: |
