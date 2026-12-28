@@ -73,14 +73,55 @@ async function timetable(day) {
     return t;
   });
 }
-async function seats(day) {
-  const d = await get('/v2/Rail/THSR/AvailableSeatStatus/Train/OD/TrainDate/' + day,
-    'TrainNo,OriginStationID,DestinationStationID,StandardSeatStatus,BusinessSeatStatus');
+const seatCode = x => (/^[OLX]$/.test(x) ? x : 'X');
+const source = (d, day) => {
   if (d.TrainDate && d.TrainDate.slice(0, 10) !== day) throw Error('座位資料日期不符');
   const srcMs = Date.parse(d.SrcUpdateTime || d.UpdateTime || '');
   if (!Number.isSafeInteger(srcMs)) throw Error('座位資料沒有更新時間');
-  const map = new Map();
-  const ok = x => (/^[OLX]$/.test(x) ? x : 'X');
+  return srcMs;
+};
+// 只取相鄰兩站的狀態，資料量較小。長區間取途中最差的一段（O 有座、L 有限、X 無座）
+async function legSeats(day) {
+  const d = await get('/v2/Rail/THSR/AvailableSeatStatus/Train/Leg/TrainDate/' + day, 'TrainNo,StopStations');
+  const srcMs = source(d, day), map = new Map(), rank = 'OLX';
+  const worse = (a, b) => (rank.indexOf(a) > rank.indexOf(b) ? a : b);
+  for (const t of d.AvailableSeats || []) {
+    const legs = [...t.StopStations].sort((a, b) => a.StopSequence - b.StopSequence)
+      .filter(s => STATIONS.includes(String(s.NextStationID)) && s.NextStationID !== s.StationID);
+    const od = {};
+    for (let i = 0; i < legs.length; i++) {
+      let s = 'O', b = 'O';
+      for (let j = i; j < legs.length; j++) {
+        if (j > i && legs[j].StationID !== legs[j - 1].NextStationID) throw Error('座位區段不連續');
+        s = worse(s, seatCode(legs[j].StandardSeatStatus)); b = worse(b, seatCode(legs[j].BusinessSeatStatus));
+        od[code(legs[i].StationID) + code(legs[j].NextStationID)] = s + b;
+      }
+    }
+    map.set(String(t.TrainNo).padStart(4, '0'), od);
+  }
+  if (map.size < 5 && day !== today) throw Error('座位資料筆數異常');
+  return {srcMs, map};
+}
+async function seats(day) {
+  let leg;
+  try { leg = await legSeats(day); }
+  catch (e) {
+    if ([401, 403].includes(e.status)) throw e;
+    console.log(day, '改用完整座位資料：' + e.message);
+    return fullSeats(day);
+  }
+  if (process.env.VERIFY === 'true') {
+    const full = await fullSeats(day);
+    let same = 0, diff = 0;
+    for (const [n, od] of full.map) for (const k in od) leg.map.get(n)?.[k] === od[k] ? same++ : diff++;
+    checks.push(`核對 ${day}：相同 ${same}、不同 ${diff}（資料時間${full.srcMs === leg.srcMs ? '相同' : '不同'}）`);
+  }
+  return leg;
+}
+async function fullSeats(day) {
+  const d = await get('/v2/Rail/THSR/AvailableSeatStatus/Train/OD/TrainDate/' + day,
+    'TrainNo,OriginStationID,DestinationStationID,StandardSeatStatus,BusinessSeatStatus');
+  const srcMs = source(d, day), map = new Map(), ok = seatCode;
   for (const s of d.AvailableSeats || []) {
     const n = String(s.TrainNo).padStart(4, '0');
     if (!map.has(n)) map.set(n, {});
@@ -110,14 +151,16 @@ function lastSlot(ms) {
   return [22, 16, 10, -2].map(h => mid + h * 3600000 + 600000).find(x => x <= ms);
 }
 
-const problems = [], done = [];
+const problems = [], done = [], checks = [], bytesBefore = state.bytes;
 const due = dates.filter(d => d === today || !(state.days[d]?.seatsMs >= lastSlot(now)));
 if (due.length) {
   await login();
   for (const day of due) {
     const s = state.days[day] ||= {};
     try {
-      if (s.tableDay !== today) {
+      // 今明兩天的班表每天更新，較遠的日期每三天更新一次
+      const age = s.tableDay ? (Date.parse(today) - Date.parse(s.tableDay)) / 86400000 : 99;
+      if (age >= (dates.indexOf(day) < 2 ? 1 : 3)) {
         try { s.table = await timetable(day); s.tableDay = today; }
         catch (e) { if (!s.table) throw e; console.log(day, '沿用舊班表：' + e.message); }
       }
@@ -136,17 +179,32 @@ for (const d of Object.keys(state.days)) if (!dates.includes(d)) delete state.da
 for (const f of await readdir('site/data')) if (!dates.includes(f.slice(0, 10))) await rm('site/data/' + f);
 const ready = (await readdir('site/data')).map(f => f.slice(0, 10)).sort();
 const esc = x => String(x).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const news = JSON.parse(await readFile('announcements.json', 'utf8')).announcements
+  .filter(a => !a.until || a.until >= today).map(a => ({...a, updated_ms: a.updated_ms ?? Date.parse(a.date + 'T00:00:00+08:00')}));
+const banner = news[0] ? `<p class="banner"><strong>${esc(news[0].title)}</strong>　${esc(news[0].body)}</p>` : '';
+// TDX 說明請使用者放上平臺標章，下載一次後留用
+const badgeFile = 'site/tdxlogo.png';
+let badge = await readFile(badgeFile).catch(() => null);
+if (!badge) try {
+  const r = await fetch(process.env.TDX_LOGO_URL || 'https://tdx.transportdata.tw/images/tdxlogo.png', {signal: AbortSignal.timeout(20000)});
+  const b = Buffer.from(await r.arrayBuffer());
+  if (r.ok && b.length < 500000 && b.subarray(1, 4).toString() === 'PNG') { await writeFile(badgeFile, b); badge = b; }
+} catch { /* 沒有標章時只顯示文字 */ }
+if (!badge) console.log('TDX 標章下載失敗，先只顯示文字');
 const contact = String(config.contact || '').trim();
 let html = (await readFile('template.html', 'utf8')).replace('__DATES__', ready.join(',')).replace('__YEAR__', today.slice(0, 4))
+  .replace('__BANNER__', () => banner)
+  .replace('__BADGE__', badge ? '<img src="tdxlogo.png" alt="TDX 運輸資料流通服務">' : '')
   .replace('__CONTACT__', () => contact ? `<p>問題回報：<a href="mailto:${esc(contact)}">${esc(contact)}</a></p>` : '');
 const hash = tag => 'sha256-' + createHash('sha256').update(html.match(new RegExp(`<${tag}>([\\s\\S]*?)</${tag}>`))[1]).digest('base64');
 html = html.replace('__SCRIPT_HASH__', hash('script')).replace('__STYLE_HASH__', hash('style'));
 await writeFile('site/index.html', html);
-await writeFile('site/announcements.json', JSON.stringify(JSON.parse(await readFile('announcements.json', 'utf8'))));
+await writeFile('site/announcements.json', JSON.stringify({announcements: news}));
 await writeFile('state.json', JSON.stringify(state));
 
 const report = [`更新成功：${done.join('、') || '無'}`, `可查日期：${ready.join('、') || '無'}`,
   `本月已向 TDX 要資料 ${state.calls} 次，共 ${(state.bytes / 1048576).toFixed(1)} MB（實際扣點以 TDX 會員中心為準）`,
+  `這次用了 ${((state.bytes - bytesBefore) / 1048576).toFixed(2)} MB`, ...checks,
   ...problems.map(p => '失敗　' + p)].join('\n');
 console.log(report);
 if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, report.replaceAll('\n', '\n\n') + '\n');

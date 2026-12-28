@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-Hant-TW">
 <head>
-<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src '__SCRIPT_HASH__'; style-src '__STYLE_HASH__'; connect-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src '__SCRIPT_HASH__'; style-src '__STYLE_HASH__'; connect-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'; img-src 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#fcfbf7"><meta name="referrer" content="no-referrer">
 <title>拚座 PinZo｜高鐵分段座位試算（非官方）</title>
@@ -492,6 +492,8 @@ html:has(dialog[open]:not(.inlineGuide)){overflow:hidden}
 #qaStatus[data-pass="yes"]{color:var(--ok)}
 #qaSummary{white-space:pre-wrap;background:var(--tint);padding:.6rem;-webkit-user-select:all;user-select:all}
 .unofficial{margin:0 0 14px;padding:10px 14px;border-left:4px solid var(--orange);background:var(--paper);font-size:14px;line-height:1.6}
+.credit{display:flex;align-items:center;gap:10px;margin:0 0 14px;font-size:14px;line-height:1.5}.credit small{font-size:12px}.credit img{height:32px;width:auto;background:#fff}
+.banner{margin:0 0 14px;padding:10px 14px;border:2px solid var(--orange);background:var(--paper);font-size:14px;line-height:1.6}
 .buyNote{margin:10px 0 0;padding:10px 12px;border:1px solid currentColor;border-radius:6px;font-size:14px;line-height:1.6}
 </style>
 </head>
@@ -538,6 +540,8 @@ html:has(dialog[open]:not(.inlineGuide)){overflow:hidden}
 </header>
 <main class="wrap">
  <p class="unofficial"><strong>非官方網站</strong>　與台灣高鐵、交通部無關。座位資訊不是即時的，付款前請到高鐵官網確認每一段都有票。</p>
+ __BANNER__
+ <p class="credit">__BADGE__<span>資料來源：交通部運輸資料流通服務平臺（TDX）、台灣高鐵<br><small>資料介接「交通部TDX平臺」</small></span></p>
  <section class="search" aria-label="查詢高鐵班次">
   <div id="unsupported">
    <strong>尚未啟動查詢</strong>
@@ -582,13 +586,14 @@ html:has(dialog[open]:not(.inlineGuide)){overflow:hidden}
    </div>
    <p>本站不代訂、不收款。查詢時只下載該日期的資料，路線、時段與人數都在你的裝置上計算，不會傳出去。開啟或複製訂票網址不會帶入查詢條件。</p>
    <p>分段購票可能只買到部分區間。每一段都要另行確認，依票面指定的車次與座位搭乘。自由座只限當日購買，可能需要站立，車廂配置與人潮管制請依現場公告。</p>
+   <p>高鐵旅客運送契約沒有提到分段購票，能否這樣搭乘及如何出站，以台灣高鐵和站務人員的說明為準。</p>
   </details>
   <details id="sourceHelp">
    <summary>資料來源與授權</summary>
    <p>交通部運輸資料流通服務平臺（TDX），__YEAR__ 年，高鐵每日時刻表與對號座剩餘座位狀態（起訖區間 OD），API v2。票價及乘車資訊參考台灣高鐵。</p>
    <p>適用<a href="https://data.gov.tw/license/" target="_blank" rel="noopener noreferrer">政府資料開放授權條款第 1 版</a>的開放資料依該條款釋出，使用者遵守各項規定後即可利用。本站自行整理及試算，不代表交通部或台灣高鐵。實際可購票數與價格請至高鐵官網確認。</p>
   </details>
-  <div class="source"><span>資料來源　交通部 TDX、台灣高鐵</span><small id="edition">2.8.0</small></div>
+  <div class="source"><span>資料來源　交通部 TDX、台灣高鐵</span><small id="edition">2.9.0</small></div>
   __CONTACT__
  </footer>
 </main>
@@ -1165,7 +1170,7 @@ function detail(t,p){
  return '<div class="detail" id="d'+t.no+'">'+
  '<div class="planHead">'+planPicker(t,p)+'<strong>'+changeText(p,true)+'</strong><span class="per">每人 '+money(p.total/q.qty)+'</span></div>'+
  '<div class="legs '+layout+(mixed?' mixed':'')+'">'+p.legs.map(legItem).join('')+'</div>'+
- '<p class="buyNote">'+(p.legs.length>1?'<strong>這個方案要買 '+p.legs.length+' 張票。</strong>請先在高鐵官網確認每一段都有票，再開始付款，以免只買到其中一段。':'請先在高鐵官網確認還有票，再付款。')+(p.legs.some(l=>l.c===2)?'自由座不保證有座位，尖峰時段可能管制進站。':'')+'</p>'+
+ '<p class="buyNote">'+(p.legs.length>1?'<strong>這個方案要買 '+p.legs.length+' 張票。</strong>請先在高鐵官網確認每一段都有票，再開始付款，以免只買到其中一段。<br><strong>請保留所有車票。</strong>到換座站時，請換到下一張票的座位。出站時如果閘門過不去，請走人工通道，向站務人員出示全部車票。':'請先在高鐵官網確認還有票，再付款。')+(p.legs.some(l=>l.c===2)?'自由座不保證有座位，尖峰時段可能管制進站。':'')+'</p>'+
   '<div class="under"><span class="'+(estimateOnly||issues||p.mins?'risk':'ok')+'">'+legend+'</span><div class="total"><span class="per">每人 '+money(p.total/q.qty)+'</span><strong>'+q.qty+' 人估價 '+money(p.total)+'</strong></div><a href="'+bookingUrl+'" target="_blank" rel="noopener noreferrer">前往高鐵訂票</a></div>'+
  '<div class="bookingTools"><span>LINE 無法開啟？</span><button type="button" class="copyUrl" data-act="copy">複製訂票網址</button><span class="copyStatus" role="status"></span></div></div>';
 }
