@@ -1,0 +1,52 @@
+name: 更新拚座資料
+on:
+  workflow_dispatch:
+  schedule:
+    # 台灣時間 05:23 到 23:23，每小時一次（這裡用的是 UTC）
+    - cron: '23 21-23,0-15 * * *'
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pinzo
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/cache/restore@v5
+        with:
+          path: |
+            site
+            state.json
+          key: pinzo-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: pinzo-
+      - id: update
+        run: node update.mjs
+        env:
+          TDX_CLIENT_ID: ${{ secrets.TDX_CLIENT_ID }}
+          TDX_CLIENT_SECRET: ${{ secrets.TDX_CLIENT_SECRET }}
+      - uses: actions/cache/save@v5
+        with:
+          path: |
+            site
+            state.json
+          key: pinzo-${{ github.run_id }}-${{ github.run_attempt }}
+      - if: steps.update.outputs.ready == 'true'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - if: steps.update.outputs.ready == 'true'
+        id: deploy
+        uses: actions/deploy-pages@v5
+      - name: 有日期更新失敗時通知
+        if: steps.update.outputs.failed == 'true'
+        run: |
+          echo "::error::有日期沒有更新成功，請看上方摘要"
+          exit 1
