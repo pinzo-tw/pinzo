@@ -12,7 +12,7 @@ const playwright = createRequire(import.meta.url)('playwright');
 const ENGINES = (process.argv[2] || 'chromium,webkit').split(',');
 const NAMES = {chromium: 'Chrome 核心', webkit: 'Safari 核心'};
 const PHONES = [320, 360, 375, 390, 430], PHONE_ZOOM = [1, 1.15, 1.27, 1.4, 1.5, 2];
-const WIDE = [[768, 1], [768, 1.15], [1280, 1], [1280, 1.15]];
+const WIDE = [[820, 1], [768, 1], [768, 1.15], [1280, 1], [1280, 1.15]];
 
 // ---- 假的 TDX：虛構班次，座位狀態刻意混合有座、有限、無座 ----
 const ST = ['0990','1000','1010','1020','1030','1035','1040','1043','1047','1050','1060','1070'];
@@ -91,7 +91,8 @@ function enlarge(ratio) {
   if (window.enlarged) return; window.enlarged = true;
   const walk = rules => { for (const r of rules) {
     if (r.cssRules && !r.style) walk(r.cssRules);
-    if (r.style?.fontSize) r.style.setProperty('font-size', r.style.fontSize.replace(/(\d*\.?\d+)(rem|px|vw|vh|dvh)/g, (all, n, unit) => n * ratio + unit), r.style.getPropertyPriority('font-size'));
+    // --value 和 --name 是查詢區的字級變數，也要一起放大
+    for (const k of ['font-size', '--value', '--name']) { const v = r.style?.getPropertyValue(k); if (v) r.style.setProperty(k, v.replace(/(\d*\.?\d+)(rem|px|vw|vh|dvh)/g, (all, n, unit) => n * ratio + unit), r.style.getPropertyPriority(k)); }
   } };
   for (const sheet of document.styleSheets) walk(sheet.cssRules);
   dispatchEvent(new Event('resize'));
@@ -101,14 +102,6 @@ function inspect(width) {
   const label = e => e.id || String(e.className).split(' ')[0] || e.tagName.toLowerCase();
   for (const e of document.querySelectorAll('button,#mode span,.amount,.badge,.number,.timing,.legFare,.places,.compact'))
     if (seen(e) && e.clientWidth && e.scrollWidth > e.clientWidth + 2) bad.add('文字超出：' + label(e));
-  const pen = document.createElement('canvas').getContext('2d');
-  for (const e of document.querySelectorAll('.pair select')) {
-    if (!seen(e)) continue;
-    const s = getComputedStyle(e), t = e.options[e.selectedIndex]?.text || '';
-    pen.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
-    const need = pen.measureText(t).width + (parseFloat(s.letterSpacing) || 0) * t.length;
-    if (need > e.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) + 4) bad.add('選單切字：' + e.id + '（' + t + '）');
-  }
   const cross = (box, parts) => {
     for (const b of document.querySelectorAll(box)) {
       const a = [...b.querySelectorAll(parts)].filter(seen).map(e => { const g = document.createRange(); g.selectNodeContents(e); return [e, g.getBoundingClientRect()]; });
@@ -130,9 +123,21 @@ function inspect(width) {
     if (e.innerText.trim() !== pick.selectedOptions[0]?.text) bad.add('顯示的字和選單不同：' + pick.id);
     if (r.left < box.left + 1 || r.right > box.right - 8 || r.height > box.height) bad.add('選單切字：' + pick.id);
   }
-  for (const f of document.querySelectorAll('.dateF,.qtyF,.timeF')) same(f.className + '標題', mid(at(f.querySelector('.cap'))), mid(f.getBoundingClientRect()));
+  for (const f of document.querySelectorAll('.pair label,.dateF,.qtyF,.timeF')) {
+    const cap = at(f.querySelector('.cap')), box = f.getBoundingClientRect(), what = f.querySelector('.cap').textContent;
+    same(what + '標題', mid(cap), mid(box)); if (cap.left < box.left + 2 || cap.right > box.right - 2) bad.add('標題比框寬：' + what);
+    // 標題不能壓到框裡的字
+    for (const e of f.querySelectorAll('.show b,#mode span')) { const r = at(e), s = parseFloat(getComputedStyle(e).fontSize); if ((r.top + r.bottom) / 2 - s / 2 < cap.bottom - 3) bad.add('標題和內容太擠：' + what); }
+  }
+  for (const f of document.querySelectorAll('.pair label,.qtyF')) same(f.querySelector('.cap').textContent + '內容', mid(at(f.querySelector('.show b'))), mid(f.getBoundingClientRect()), 3);
+  const line = document.querySelector('#mode'), over = at(document.querySelector('.timeF .cap')), edge = line.getBoundingClientRect().right;
+  if (parseFloat(getComputedStyle(line).borderRightWidth) && edge > over.left - 4 && edge < over.right + 4) bad.add('直線碰到標題：時間範圍');
+  // 交換按鈕在正中間，不能碰到兩邊的站名和箭頭
+  const swap = document.querySelector('#swapRoute').getBoundingClientRect(), [from, to] = [...document.querySelectorAll('.pair .show')].map(e => { const b = at(e.querySelector('b')), s = parseFloat(getComputedStyle(e).fontSize); return {left: b.left, right: b.right + s * .52}; });
+  same('交換按鈕', mid(swap), mid(document.querySelector('.pair').getBoundingClientRect())); if (from.right > swap.left - 2 || to.left < swap.right + 2) bad.add('站名和交換按鈕太擠');
   const [lo, hi] = ['#lo', '#hi'].map(x => document.querySelector(x).parentElement), dash = lo.nextElementSibling;
-  if (Math.abs(lo.offsetTop - hi.offsetTop) < 3) same('「–」', mid(at(dash)), (at(lo.querySelector('b')).right + at(hi.querySelector('b')).left) / 2, 14);
+  if (Math.abs(lo.offsetTop - hi.offsetTop) < 3) same('「–」', mid(at(dash)), (at(lo.querySelector('b')).right + parseFloat(getComputedStyle(lo.querySelector('.show')).fontSize) * .94 + at(hi.querySelector('b')).left) / 2, 5); // 左邊算到箭頭為止
+  if (Math.abs(lo.offsetTop - hi.offsetTop) < 3) { const g = at(dash), t = at(lo.querySelector('b')); if (Math.abs(g.top + g.bottom - t.top - t.bottom) > 3) bad.add('「–」和時間高低不齊'); }
   // 班次表：標題中間要對齊下面內容的中間；隱形的字不算
   const text = e => { const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT, n => n.data.trim() && !n.parentElement.closest('.dayMarker') ? 1 : 3), a = []; while (w.nextNode()) { const g = document.createRange(); g.selectNodeContents(w.currentNode); a.push(g.getBoundingClientRect()); } return {left: Math.min(...a.map(r => r.left)), right: Math.max(...a.map(r => r.right))}; };
   for (const table of document.querySelectorAll('.table')) {
