@@ -547,6 +547,14 @@ html:has(dialog[open]:not(.inlineGuide)){overflow:hidden}
 .narrow .legFare{align-items:flex-start}
 .narrow .meta{white-space:normal;flex-wrap:wrap}
 @media(max-width:47.99rem){.summary{column-gap:.55rem;padding-right:calc(3.5% + 1.9rem)}.number{min-width:2.55em}}
+/* 目前只剩自由座的班次 */
+.dim .number,.dim .timing,.dim .line,.dim .amount,.dim .meta,.dim .changes,.dim .toggle{color:#706e67}
+.dim .number,.dim .timing b,.dim .amount{font-weight:600}
+.dim .badge{background:none;border:1.5px solid #b5b2a8;color:#706e67}
+.onlyFree{display:inline-flex;flex-wrap:wrap;gap:.1rem .8em;line-height:1.35;color:var(--muted)}
+.tight .onlyFree{order:4}
+.allFree{margin:0 0 .9rem;padding:.75rem 1rem;border-left:5px solid var(--orange);background:var(--tint);line-height:1.5}
+.allFree strong{display:block;font-size:1.05rem}
 </style>
 </head>
 <body data-dates="__DATES__" data-src="__SRC__" data-built="__BUILT__" data-span="__SPAN__" data-count="__COUNT__" data-relay="__RELAY__">
@@ -624,7 +632,7 @@ html:has(dialog[open]:not(.inlineGuide)){overflow:hidden}
    <p>資料介接「交通部TDX平臺」。</p>
    <p>交通部運輸資料流通服務平臺（TDX），__YEAR__ 年，高鐵每日時刻表、自由座車廂，以及對號座剩餘座位狀態（各相鄰車站區間 Leg，無法取得時改用起訖站區間 OD），API v2。票價依台灣高鐵公告的票價表整理。__FRESH__</p>
    <p>適用<a href="https://data.gov.tw/license/" target="_blank" rel="noopener noreferrer">政府資料開放授權條款第 1 版</a>的開放資料依該條款釋出，使用者遵守各項規定後即可利用。本站自行整理及試算，不代表交通部或台灣高鐵。實際可購票數與價格請至高鐵官網確認。</p>
-   <p>網站版本 3.23.0</p>
+   <p>網站版本 3.24.0</p>
   </details>
   __CONTACT__
  </footer>
@@ -1408,13 +1416,14 @@ function timeCell(minutes){
  return '<b>'+(minutes>=1440?'<small class="dayMarker">次日</small>':'')+hm(minutes)+'</b>';
 }
 function card(t){
- const p=current(t),open=opened.has(t.no);
- return `<article class="train${open?' open':''}" id="t${t.no}">
+ // 沒有對號座可搭、只能全程自由座的班次：留在時間順序裡，字變淡；點開或改選其他搭配就恢復
+ const p=current(t),open=opened.has(t.no),freeOnly=t.freeOnly&&p===t.options[0];
+ return `<article class="train${open?' open':freeOnly?' dim':''}" id="t${t.no}">
  <button type="button" class="grid summary" data-act="open" data-no="${t.no}" aria-expanded="${open}" ${open?'aria-controls="d'+t.no+'"':''}>
  <span class="number">${t.no}</span>
  <span class="timing">${timeCell(t.dep)}<span class="line">${t.arr-t.dep} 分</span>${icon('rail')}${timeCell(t.arr)}</span>
  <span class="facts">
-  <span class="combo">${badges(p)}${status(p)}</span>
+  <span class="combo">${badges(p)}${freeOnly?'<span class="onlyFree"><strong>目前只剩自由座</strong><span>可能站 '+p.mins+' 分</span></span>':status(p)}</span>
   <span class="meta">
   <span class="changes">${p.changes===1?'<span>'+nameOf(p.legs[0].to)+'</span>':''}${p.changes?'換座 '+p.changes+' 次':'不換座'}</span>
   <span class="mobileDuration">${t.arr-t.dep} 分</span>
@@ -1430,15 +1439,16 @@ function render(){
  // 全線停駛時不列出今天的班次，其他日期照常
  const stopped=showing.alert==='stop'&&showing.date===taiwan(Date.now()).slice(0,10);
  const {report,unsure,pure,none,matches}=findPlans(stopped?[]:normalize(showing),q);
- list=[...report,...unsure,...pure,...none];
+ list=[...report,...pure,...unsure,...none];
  const table=items=>'<div class="table"><div class="grid thead"><span>車次</span><span class="timeth">出發　 /　 抵達</span><span>座位搭配</span><span class="center">換座</span><span class="right">'+q.qty+' 人合計</span><span></span></div>'+items.map(card).join('')+'</div>';
  let out='';
  $('queryInfo').textContent=`票況時間 ${showing.stamp}，票價以成人全票估算。`;
- if(report.length)out+=table(report);
+ for(const t of pure)t.freeOnly=true;
+ if(!report.length&&!unsure.length&&pure.length)out+='<p class="allFree"><strong>這段時間拼不出座位，可以換個時段試試。</strong>以下班次只能買自由座。</p>';
+ if(report.length||pure.length)out+=table([...report,...pure].sort((a,b)=>cmp(a.rank,b.rank)));
  else if(stopped)out+='<div class="empty"><h2>高鐵全線停駛</h2><p>今天的班次暫不顯示，請先看高鐵公告。</p></div>';
- else if(!pure.length&&!unsure.length)out+='<div class="empty"><h2>'+(none.some(t=>t.unknown)?'暫無座位資料':matches.length?'這段時間沒有座位':'這段時間沒有車')+'</h2></div>';
+ else if(!unsure.length)out+='<div class="empty"><h2>'+(none.some(t=>t.unknown)?'暫無座位資料':matches.length?'這段時間沒有座位':'這段時間沒有車')+'</h2></div>';
  if(unsure.length)out+='<section class="fallback"><h2>暫無座位資料 · '+unsure.length+' 班</h2><p>可能還有對號座，請到高鐵官網確認。以下先用自由座試算。</p>'+table(unsure)+'</section>';
- if(pure.length)out+='<section class="fallback"><h2>'+'全程自由座試算'+' · '+pure.length+' 班</h2>'+table(pure)+'</section>';
  for(const [title,rows] of [['暫無座位資料的車次',none.filter(t=>t.unknown)],['暫無可用組合的車次',none.filter(t=>!t.unknown)]])if(rows.length)out+='<p class="snapshot">'+title+'　'+rows.map(t=>t.no).join('、')+'</p>';
  measure();
  const area=$('results'),focus=document.activeElement;

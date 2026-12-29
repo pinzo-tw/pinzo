@@ -179,6 +179,8 @@ for (const engine of ENGINES) {
         if (from === 'B' && !(await page.isVisible('#d0142'))) await page.click('#t0142 .summary');
         await look('展開明細');
       }
+      // 只剩自由座的班次和其他班次同一張表，照時間排
+      expect(await page.evaluate(() => { const t = [...document.querySelectorAll('#results > .table .timing b:first-of-type')].map(e => (e.querySelector('.dayMarker') ? '1' : '0') + e.textContent.slice(-5)); return t.length > 0 && t.every((x, i) => !i || t[i - 1] <= x); }), '班次沒有照時間排');
       // 缺座位資料的班次要標出來，不能看起來像賣完
       const lost = page.locator('section.fallback', {hasText: '暫無座位資料'});
       expect(await lost.locator('.train').count() === 1 && await lost.locator('#t0142').count() === 1, '缺座位資料的班次沒有標出來');
