@@ -56,29 +56,12 @@ select:disabled{opacity:.65}
 #query{border-top:clamp(4px,.45vw,6px) solid}
 .pair,.fields{display:grid;border-bottom:3px solid}
 .pair{grid-template-columns:1fr 15% 1fr;align-items:center;padding:.75rem 2%}
-.pair label,.fields>label,.timeF{font-weight:800;font-size:clamp(1rem,1.32vw,1.125rem);line-height:1.3;min-width:0;display:grid;gap:.25rem}
-.pair label{font-size:clamp(1.05rem,1.45vw,1.25rem);gap:.1rem}
 .pair .select{font-size:clamp(1rem,2.9vw,2.6rem)}
 .pair .select:after{right:7%;width:.55em;height:.55em;border-width:0 .11em .11em 0}
 .pair select{font-size:clamp(3.25rem,min(6vw,8.5vh),5.25rem);padding:0 .7em .025em 0;font-weight:900;line-height:1.23;letter-spacing:-.052em}
 .pair label:last-child{margin-left:5%}
 #swapRoute{display:grid;place-items:center;justify-self:center;align-self:center;width:clamp(3.25rem,5.1vw,4.35rem);aspect-ratio:1;background:var(--orange);border-radius:50%;color:white;margin-top:1.12rem}
 #swapRoute svg{width:62%;height:auto;stroke-width:2.2}
-.fields{grid-template-columns:32fr 48fr 20fr;padding-block:.85rem}
-.fields>label,.timeF{padding-inline:clamp(.7rem,2.1vw,2rem);align-content:start}
-.timeF,.qtyF{border-left:3px solid}
-.box,.qtyF .select{height:2.875rem;display:flex;align-items:center;font-size:clamp(1.35rem,2.1vw,1.8rem)}
-.calendar{gap:.34em}
-.calendar .select{flex:1}
-.calendar svg{width:1.1em;height:1.1em;stroke-width:2.5}
-.time{gap:.34em}
-.time.overnightRange{gap:.15em}
-.time select,.calendar select{min-height:2.75rem;padding-right:.89em;letter-spacing:-.035em}
-.time.overnightRange #hi{font-size:.8em}
-.box .select:after{right:.1em;font-size:.82em}
-.qtyF .select{border:2px solid;border-radius:4px}
-.qtyF select{padding-left:.4em;padding-right:1.28em}
-.qtyF .select:after{right:.42em;font-size:.9em}
 .primary,.under a,.tbtn{background:var(--orange);justify-content:center;line-height:1.3;text-decoration:none}
 .primary{width:100%;font-size:clamp(1.4rem,2vw,1.8rem);margin-top:1rem;padding:.46em;letter-spacing:.055em;gap:.5em}
 .primary svg{width:1.03em;height:1.03em;stroke-width:2.6}
@@ -212,11 +195,6 @@ footer{display:grid;gap:.4rem;color:var(--muted);font-size:.875rem;padding:1rem 
  .intro{display:block;margin-top:1rem}
  .intro p{margin-top:.37rem}
  .network{width:46%;left:56%;bottom:12%}
- .fields{grid-template-columns:31fr 51fr 18fr}
- .fields>label,.timeF{padding-inline:.7rem}
- .box,.qtyF .select{font-size:1.28rem}
- .qtyF .select{font-size:1.05rem}
- .time{gap:.45em}
  .pair select{font-size:clamp(3.2rem,7.6vw,4.25rem)}
  #results{margin-top:.3rem}
  .thead,.timing .line,.changes>span,.planHead .per,.under>.risk,.under>.ok{display:none}
@@ -267,20 +245,8 @@ footer{display:grid;gap:.4rem;color:var(--muted);font-size:.875rem;padding:1rem 
  h1{font-size:clamp(1.12rem,5.18vw,1.77rem);letter-spacing:-.045em}
  .intro p{font-size:clamp(.89rem,3.6vw,1.01rem);margin-top:.28rem}
  .network{bottom:20%;left:56%;width:49%}
- .fields{grid-template-columns:63% 37%;grid-template-areas:"date qty" "time time";row-gap:.55rem;padding:.63rem 0 .46rem}
- .fields>label,.timeF{padding:0 .75rem;gap:.12rem;font-size:.94rem}
- .fields .dateF{grid-area:date;padding-left:.15rem}
- .fields .qtyF{grid-area:qty;padding-right:.1rem;padding-left:1.1rem}
- .fields .timeF{grid-area:time;padding:.57rem 0 0;border-left:none;border-top:2px solid}
- .time,.calendar,.qtyF .select{font-size:clamp(1.17rem,5.2vw,1.62rem)}
- .time{gap:.5em}
- .box select,.qtyF select{font-size:1em;min-height:2.7rem}
- .time.overnightRange{gap:.12em}
- .time.overnightRange #hi{font-size:max(1rem,.82em)}
- .calendar .select{max-width:8.4em}
  .primary{margin-top:.77rem;min-height:3.12rem;font-size:1.28rem}
  .pair{padding:.64rem .1rem;grid-template-columns:1fr 18% 1fr}
- .pair label{font-size:.94rem}
  .pair .select:after{right:5%;width:.52em;height:.52em}
  .pair select{font-size:clamp(2.15rem,10.3vw,3.85rem)}
  .pair label:last-child{margin-left:6%}
@@ -326,15 +292,12 @@ footer{display:grid;gap:.4rem;color:var(--muted);font-size:.875rem;padding:1rem 
  .amount{font-size:.94rem}
  .combo{max-width:60%}
  .facts{margin-right:0;gap:.38rem}
- .time.overnightRange #hi{font-size:1em}
  .mobileDuration{display:none}
  .leg,.legs:not(.track) .leg{grid-template-columns:1fr auto;padding-left:1.4rem;gap:.5rem}
  .legCab{grid-column:1;flex-direction:row;align-items:center;gap:.45rem}
  .legFare{grid-column:2;grid-row:1 / 3}
  .under{flex-wrap:wrap;justify-content:flex-start}
  .under a{width:100%}
- .time,.calendar,.qtyF .select{font-size:1.02rem}
- .time,.time.overnightRange{gap:.16em}
  .pair select{font-size:11.2vw;min-height:2.75rem}
  .pair .select:after{right:2%}
  .brand{font-size:1.29rem}
@@ -356,8 +319,6 @@ footer{display:grid;gap:.4rem;color:var(--muted);font-size:.875rem;padding:1rem 
  .planHead{flex-wrap:wrap}
 }
 @media(max-width:18.99rem){
- .fields{grid-template-columns:minmax(0,1fr);grid-template-areas:"date" "qty" "time"}
- .fields .qtyF{padding-left:0;border-left:0}
  .pair{grid-template-columns:minmax(0,1fr) 2.75rem minmax(0,1fr)}
  .leg,.legs:not(.track) .leg{display:flex;flex-wrap:wrap}
  .legFare{align-items:flex-start}
@@ -512,26 +473,41 @@ html:has(dialog[open]:not(.inlineGuide)){overflow:hidden}
 .pick .compact{padding-right:2.3em;white-space:nowrap}
 #ruler,#pen{position:absolute;left:0;top:0;visibility:hidden;white-space:nowrap;font-size:1rem;pointer-events:none}
 #pen{overflow:hidden;max-width:none}
-.time{display:flex;flex-wrap:wrap;height:auto;min-height:2.875rem}
-.time .select{flex:1 1 0;min-width:max-content}
-/* 出發／抵達：直接點選。看得到的按鈕不高，可以按的範圍往外多一圈 */
+/* 日期、時段、人數：同一種欄位框、字級和箭頭位置，標題也同一個大小 */
+.fields{--value:clamp(1.25rem,1.6vw,1.5rem);grid-template-columns:minmax(max-content,30fr) minmax(max-content,50fr) minmax(max-content,20fr);gap:.8rem clamp(1rem,2.4vw,2.25rem);align-items:end;padding:.85rem 2% 1.05rem}
+.pair label,.fields>label,.timeF{display:grid;min-width:0;font-weight:800;font-size:clamp(1rem,1.32vw,1.125rem);line-height:1.3}
+.fields>label,.timeF{gap:.4rem}
+.pair label{gap:.1rem}
+.fields .select{display:flex;align-items:center;min-width:max-content;border:2px solid;border-radius:4px;font-size:var(--value)}
+.fields select{min-height:2.75rem;padding:0 1.6em 0 .5em;letter-spacing:-.02em}
+.fields .select:after{right:.6em;width:.42em;height:.42em}
+.calendar{position:relative;display:block;font-size:var(--value)}
+.calendar svg{position:absolute;left:.5em;top:50%;z-index:1;width:1.05em;height:1.05em;stroke-width:2.5;transform:translateY(-50%);pointer-events:none}
+.calendar select{padding-left:1.95em}
+.time{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem .5rem;font-size:var(--value)}
+.time .select{flex:1 1 0}
+/* 出發／抵達：直接點選。兩個字的粗細相同才會對齊，選中的靠圓點和深色分辨。可以按的範圍往外多一圈 */
 .timeHead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.2rem .7rem}
-#mode{display:flex;flex-wrap:wrap;gap:0 .6rem;min-width:0;margin:-.3rem 0;padding:0;border:0}
+#mode{display:flex;flex-wrap:wrap;gap:0 1rem;min-width:0;margin:0;padding:0;border:0}
 #mode label{position:relative;display:block;cursor:pointer}
-#mode label:before{content:"";position:absolute;inset:-.6rem 0 -.35rem}
+#mode label:before{content:"";position:absolute;inset:-.85rem 0 -.85rem -.5rem;z-index:1}
 #mode input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer;appearance:none;-webkit-appearance:none}
-#mode span{display:flex;align-items:center;gap:.4em;padding:.28rem 0 .28rem .4rem;line-height:1.3;font-size:1.0625rem;font-weight:500;color:var(--muted);white-space:nowrap}
-#mode span:before{content:"";flex:none;box-sizing:border-box;width:1.25em;height:1.25em;padding:.2em;border:2px solid;border-radius:50%}
-#mode input:checked+span{font-weight:900;color:var(--ink)}
+#mode span{display:flex;align-items:center;gap:.35em;color:#6b6962;white-space:nowrap}
+#mode span:before{content:"";flex:none;box-sizing:border-box;width:1.1em;height:1.1em;padding:.17em;border:2px solid;border-radius:50%}
+#mode input:checked+span{color:var(--ink)}
 #mode input:checked+span:before{background:var(--orange) content-box}
-#mode input:focus-visible+span{outline:3px solid #1655bd;outline-offset:1px}
+#mode input:focus-visible+span{outline:3px solid #1655bd;outline-offset:3px}
 #mode:disabled{opacity:.5}
-@media(max-width:47.99rem){#mode{margin:0 0 .3rem}#mode span{padding-block:.42rem}}
 @media(forced-colors:active){#mode input:checked+span:before{background:Highlight content-box;forced-color-adjust:none}}
-.box,.qtyF .select{height:auto;min-height:2.875rem}
-.calendar{flex-wrap:nowrap}.calendar svg{flex:none}.calendar .select{min-width:max-content}
-.qtyF .select{min-width:max-content}
-.fields{grid-template-columns:minmax(max-content,32fr) minmax(0,48fr) minmax(max-content,20fr)}
+@media(max-width:47.99rem){
+ .fields{--value:clamp(1.1rem,5vw,1.5rem);grid-template-columns:minmax(max-content,62fr) minmax(max-content,38fr);grid-template-areas:"date qty" "time time";gap:.8rem .7rem;padding:.7rem 0 .9rem}
+ .pair{padding-inline:0}
+ .pair label,.fields>label,.timeF{font-size:.94rem}
+ .fields>label,.timeF{gap:.3rem}
+ .dateF{grid-area:date}.qtyF{grid-area:qty}.timeF{grid-area:time}
+ .timeF{gap:.55rem}
+}
+@media(max-width:22rem){.calendar select{padding-left:.5em}}
 @media(max-width:59.999rem){
  .summary{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .8rem;padding-right:calc(3.5% + 2.6rem)}
  .places strong{white-space:nowrap}
@@ -555,22 +531,16 @@ html:has(dialog[open]:not(.inlineGuide)){overflow:hidden}
  .pair select{padding-right:.45em}
  .leg,.legs:not(.track) .leg{grid-template-columns:minmax(0,37fr) minmax(max-content,23fr) minmax(max-content,40fr);column-gap:.4rem}
 }
-@media(max-width:47.99rem){
- .fields{grid-template-columns:minmax(max-content,63fr) minmax(max-content,37fr)}
-}
 @media(max-width:23.7rem){
  .pair select{padding-right:.34em}
  .leg,.legs:not(.track) .leg{grid-template-columns:1fr auto}
 }
-@media(max-width:18.99rem){.fields{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:47.99rem){
- .fields.stack{grid-template-columns:minmax(0,1fr);grid-template-areas:"date" "qty" "time"}
- .stack .qtyF{padding-left:.15rem;border-left:0}
- .stack .qtyF .select{justify-self:start}
- .stack .time{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:.12em}
- .stack .time select{padding-right:.7em}
- .stack .time.overnightRange{grid-template-columns:minmax(0,1fr)}
- .stack .time.overnightRange>span[aria-hidden]{display:none}
+ .fields.stack{--value:1rem;grid-template-columns:minmax(0,1fr);grid-template-areas:"date" "qty" "time"}
+ .stack select,.stack .calendar select{padding:0 1.2em 0 .35em}
+ .stack .select:after{right:.4em}
+ .stack .calendar svg{display:none}
+ .stack .time{gap:.35rem .25rem}.stack .time select{min-width:4.5em}
 }
 .sheet.flow[open]{display:block;overflow:auto;max-height:94vh;max-height:94dvh}
 .flow .sheetBody{overflow:visible}
@@ -628,10 +598,10 @@ html:has(dialog[open]:not(.inlineGuide)){overflow:hidden}
     <label>抵達站<span class="select"><select id="to" autocomplete="off"></select></span></label>
    </div>
    <div class="fields">
-    <label class="dateF">搭乘日期<span class="box calendar"><svg><use href="#calendar"/></svg><span class="select"><select id="day" aria-label="搭乘日期" autocomplete="off"></select></span></span></label>
+    <label class="dateF">搭乘日期<span class="calendar"><svg><use href="#calendar"/></svg><span class="select"><select id="day" aria-label="搭乘日期" autocomplete="off"></select></span></span></label>
     <div class="timeF"><div class="timeHead"><span>搭車時段</span>
      <fieldset id="mode" aria-label="依出發或抵達時間查詢"><label><input type="radio" name="mode" id="dep" value="dep" autocomplete="off" checked><span>出發</span></label><label><input type="radio" name="mode" id="arr" value="arr" autocomplete="off"><span>抵達</span></label></fieldset></div>
-     <div class="box time" id="timeRange">
+     <div class="time">
       <span class="select"><select id="lo" aria-label="開始時間" autocomplete="off"></select></span>
       <span aria-hidden="true">–</span>
       <span class="select"><select id="hi" aria-label="結束時間" autocomplete="off"></select></span>
@@ -967,7 +937,6 @@ function fillTimes(now,reset=false,changed=''){
  }
  $('hi').innerHTML=ends.map(m=>choice(hm(m),(m<lo?'次日 ':'')+hm(m))).join('');
  field('hi',hm(hi));
- $('timeRange').classList[hi<lo?'add':'remove']('overnightRange');
 }
 // 今天的末班車都從起站開走了，就先幫用戶選隔天。今天仍然可以自己選
 function startDay(now){
