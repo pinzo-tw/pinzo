@@ -258,6 +258,22 @@ for (const engine of ENGINES) {
       expect(await legs(friend) === await legs(page), '朋友打開分享連結，看到的座位搭配不同'); await friend.close();
       await page.click('#showTerms'); expect(await page.isVisible('#howTo') && (await page.innerText('#howTo')).startsWith('拼座是什麼？'), '使用說明打不開'); await look('使用說明');
       await page.click('#agree'); expect(!(await page.isVisible('#gate')), '使用說明關不掉');
+      // 骨架畫面：等得久才浮現，外框裡不能有像車次或票價的字，位置要和結果一樣，換上結果後要消失；很快查到就不能閃一下
+      if (zoom === 1) {
+        let delay = 1500;
+        const slow = async r => { await new Promise(ok => setTimeout(ok, delay)); await r.continue().catch(() => {}); };
+        await page.route(u => u.origin === url && u.pathname.includes('/data/'), slow);
+        const top = sel => page.evaluate(x => Math.round(document.querySelector(x).getBoundingClientRect().top + scrollY), sel);
+        await page.click('#queryButton'); await page.waitForSelector('#ghost', {state: 'visible', timeout: 1200});
+        expect(!(await page.isVisible('#results')) && !/\d/.test(await page.evaluate(() => [...document.querySelectorAll('.ghostNote,.ghostRow')].map(e => e.textContent).join(''))), '等待時的外框裡有數字，或舊結果還在');
+        await page.waitForTimeout(1000); const [note, first] = [await top('.ghostNote'), await top('.ghostRow')]; await look('等待中的外框');
+        await page.waitForSelector('.train'); expect(!(await page.isVisible('#ghost')), '結果出來後外框沒有消失');
+        await page.waitForTimeout(100);
+        expect(Math.abs(await top('#sourceNote') - note) <= 2 && Math.abs(await top('#results .train') - first) <= 2, '等待的外框和結果位置不同，畫面會跳動');
+        delay = 0; await page.evaluate(() => { window.flashed = false; new MutationObserver(() => { if (!document.querySelector('#ghost').hidden) window.flashed = true; }).observe(document.querySelector('#ghost'), {attributes: true}); });
+        const took = Date.now(); await page.click('#queryButton'); await page.waitForSelector('.train'); const ms = Date.now() - took;
+        await page.waitForTimeout(400); expect(ms > 250 || !(await page.evaluate(() => window.flashed)), '很快就查到，外框卻閃了一下');
+      }
     } catch (e) { found.push('操作中斷：' + e.message.split('\n')[0]); }
     count++;
     const list = [...new Set(found)];

@@ -303,7 +303,7 @@ footer{display:grid;gap:.4rem;color:var(--muted);font-size:.875rem;padding:1rem 
  .pick .compact{padding-left:.5rem}
 }
 
-#sourceNote{margin-top:.8rem;padding:.6rem .9rem;border-left:4px solid var(--orange);background:var(--tint);color:#72340e;font-size:.98rem;font-weight:650;line-height:1.55;text-wrap:pretty}
+#sourceNote,.ghostNote{margin-top:.8rem;padding:.6rem .9rem;border-left:4px solid var(--orange);background:var(--tint);color:#72340e;font-size:.98rem;font-weight:650;line-height:1.55;text-wrap:pretty}
 #sourceNote + #error:not([hidden]){margin-top:.5rem}
 
 
@@ -604,6 +604,37 @@ html:has(dialog[open]:not(.inlineGuide)){overflow:hidden}
 .tight .onlyFree{order:4}
 .allFree{margin:0 0 .9rem;padding:.75rem 1rem;border-left:5px solid var(--orange);background:var(--tint);line-height:1.5}
 .allFree strong{display:block;font-size:1.05rem}
+/* 骨架畫面：等票況時先浮現結果的外框。沿用班次表的排版，高度才會一致；灰色塊裡沒有任何文字 */
+#ghost{pointer-events:none}
+#ghost .ghostNote{border-color:#d8d5cb;background:#f3f1ea}
+#ghost .table{margin-top:1.2rem}
+#ghost i{display:inline-block;height:.78em;border-radius:3px;background:#dedbd1;vertical-align:-.04em}
+#ghost .ghostNote i{width:9em}
+#ghost .ghostRow+.ghostRow{border-top:2px solid}
+#ghost .number i{width:2.4em}
+#ghost .timing i{width:2.55em}
+#ghost .timing>svg{color:#c9c6bb}
+#ghost .line i{width:2.6em}
+#ghost .line:before,#ghost .line:after{background:#d8d5cb}
+#ghost .badge{background:#dedbd1;border-radius:3px}
+#ghost .risk{color:transparent}
+#ghost .sep{color:#c9c6bb}
+#ghost .risk:before{content:none}
+#ghost .risk i{width:5.6em}
+#ghost .changes i{width:5em}
+#ghost .mobileDuration i{width:2.8em}
+#ghost .mobileQty i{width:1.6em}
+#ghost .amount i{width:5.3em}
+@media(max-width:59.999rem){#ghost .table{margin-top:.3rem}#ghost .changes i{width:3.6em}}
+@media(prefers-reduced-motion:no-preference){
+ .ghostNote,#ghost .thead,.ghostRow{animation:appear .45s ease-out both}
+ #ghost .thead{animation-delay:.06s}
+ .ghostRow:nth-child(2){animation-delay:.16s}.ghostRow:nth-child(3){animation-delay:.28s}.ghostRow:nth-child(4){animation-delay:.4s}.ghostRow:nth-child(5){animation-delay:.52s}.ghostRow:nth-child(6){animation-delay:.64s}
+ #ghost i,#ghost .badge{animation:breathe 1.5s ease-in-out 1.1s infinite alternate}
+}
+@keyframes appear{from{opacity:0;transform:translateY(-.35rem)}}
+@keyframes breathe{to{opacity:.45}}
+@media(forced-colors:active){#ghost i,#ghost .badge{border:1px solid GrayText}}
 </style>
 </head>
 <body data-dates="__DATES__" data-src="__SRC__" data-built="__BUILT__" data-span="__SPAN__" data-count="__COUNT__" data-relay="__RELAY__">
@@ -670,6 +701,7 @@ html:has(dialog[open]:not(.inlineGuide)){overflow:hidden}
   <p id="sourceNote" hidden></p>
   <div id="error" hidden role="alert"></div>
  </section>
+ <div id="ghost" aria-hidden="true" hidden></div>
  <div id="notice" role="status" aria-live="polite" aria-atomic="true"></div>
  <div class="srOnly" id="resultAlert" role="status" aria-live="polite" aria-atomic="true"></div>
  <section id="results" aria-label="查詢結果" aria-describedby="sourceNote" tabindex="-1" hidden></section>
@@ -682,7 +714,7 @@ html:has(dialog[open]:not(.inlineGuide)){overflow:hidden}
    <p>資料介接「交通部TDX平臺」。</p>
    <p>交通部運輸資料流通服務平臺（TDX），__YEAR__ 年，高鐵每日時刻表、自由座車廂，以及對號座剩餘座位狀態（各相鄰車站區間 Leg，無法取得時改用起訖站區間 OD），API v2。票價依台灣高鐵公告的票價表整理。__FRESH__</p>
    <p>適用<a href="https://data.gov.tw/license/" target="_blank" rel="noopener noreferrer">政府資料開放授權條款第 1 版</a>的開放資料依該條款釋出，使用者遵守各項規定後即可利用。本站自行整理及試算，不代表交通部或台灣高鐵。實際可購票數與價格請至高鐵官網確認。</p>
-   <p>網站版本 3.29.0</p>
+   <p>網站版本 3.30.0</p>
   </details>
   __CONTACT__
  </footer>
@@ -1087,7 +1119,7 @@ function labelSource(){
 }
 function invalidate(){
  $('resultAlert').textContent='';
- generation++; controller?.abort(); controller=null;
+ generation++; controller?.abort(); controller=null;hideGhost();
  q=null; waiting=null; list=[]; etag=null; $('queryInfo').textContent='';
  sourceNote('');
 }
@@ -1345,14 +1377,16 @@ async function runSearch(){
  const ctrl=new AbortController();controller=ctrl;
  const timer=setTimeout(()=>ctrl.abort(),9500);
  $('queryButton').textContent='正在查最新票況…';
+ ghostTimer=setTimeout(()=>showGhost(query.qty),GHOST);
  try{
   const result=await loadDate(query.day,ctrl.signal);
   if(id!==generation)return;
   updateView(result,query);
+  hideGhost(); // 先放上結果再收起外框，頁面不會忽然變短而跳動
   count('search',true);
  }catch(e){
   if(id!==generation)return;
-  delayPoll(e);
+  hideGhost();delayPoll(e);
   if(lastGood?.data.date===query.day){
    updateView(lastGood,query,false,true);
    announce('未取得新資料，沿用上次可用的同日資料，僅供試算。','dirty');
@@ -1487,6 +1521,20 @@ function card(t,pad=''){
  <span class="toggle">${icon('down')}</span>
  </button>${open?detail(t,p):''}</article>`;
 }
+function tableHead(qty){return '<div class="grid thead"><span>車次</span><span class="timing"><span>出發</span><span>抵達</span></span><span>座位搭配</span><span>換座</span><span>'+qty+' 人合計</span><span></span></div>'}
+// 骨架畫面：等超過 0.3 秒才浮現，很快查到就不會閃一下。票況一到馬上換成結果，不會多等
+const GHOST=300;
+let ghostTimer=0;
+function hideGhost(){clearTimeout(ghostTimer);$('ghost').hidden=true;$('ghost').replaceChildren()}
+function showGhost(qty){
+ const bar='<i></i>',row='<div class="ghostRow"><div class="grid summary"><span class="number">'+bar+'</span><span class="timing"><b>'+bar+'</b><span class="line">'+bar+'</span>'+icon('rail')+'<b>'+bar+'</b></span><span class="facts"><span class="combo"><span class="badges"><span class="badge"></span><span class="sep">→</span><span class="badge"></span></span><span class="risk">'+bar+'</span></span><span class="meta"><span class="changes">'+bar+'</span><span class="mobileDuration">'+bar+'</span><span class="mobileQty">'+bar+'</span></span></span><span class="amount">'+bar+'</span><span class="toggle"></span></div></div>';
+ $('ghost').innerHTML='<p class="ghostNote">'+bar+'</p><div class="table">'+tableHead(qty)+row.repeat(5)+'</div>';
+ $('ghost').hidden=false;
+ // 外框在畫面下方看不到時，捲到按鈕的位置：按鈕上的說明和外框都看得到，結果出來也不用再捲一次
+ if($('ghost').getBoundingClientRect().top<window.innerHeight*.5)return;
+ const calm=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+ window.scrollTo({top:Math.max(0,window.scrollY+$('queryButton').getBoundingClientRect().top-12),behavior:calm?'auto':'smooth'});
+}
 function render(){
  if(!q)return;
  // 全線停駛時不列出今天的班次，其他日期照常
@@ -1494,7 +1542,7 @@ function render(){
  const {report,unsure,pure,none,matches}=findPlans(stopped?[]:normalize(showing),q);
  list=[...report,...pure,...unsure,...none];
  // 金額對齊：「約 NT$」同一個開頭、數字同一個結尾，位數少的在中間補看不見的字
- const table=items=>{const cost=t=>current(t).total.toLocaleString('en-US'),wide=Math.max(...items.map(t=>cost(t).length)),pad=t=>'0,000,000'.slice(0,wide-cost(t).length);return '<div class="table"><div class="grid thead"><span>車次</span><span class="timing"><span>出發</span><span>抵達</span></span><span>座位搭配</span><span>換座</span><span>'+q.qty+' 人合計</span><span></span></div>'+items.map(t=>card(t,pad(t))).join('')+'</div>'};
+ const table=items=>{const cost=t=>current(t).total.toLocaleString('en-US'),wide=Math.max(...items.map(t=>cost(t).length)),pad=t=>'0,000,000'.slice(0,wide-cost(t).length);return '<div class="table">'+tableHead(q.qty)+items.map(t=>card(t,pad(t))).join('')+'</div>'};
  let out='';
  $('queryInfo').textContent=`票況時間 ${showing.stamp}，票價以成人全票估算。`;
  for(const t of pure)t.freeOnly=true;
