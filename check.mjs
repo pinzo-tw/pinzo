@@ -1,0 +1,221 @@
+// 上線前的自動檢查：用假資料產生網站，再用 Chrome 和 Safari 核心，
+// 以各種螢幕寬度和字體大小實際操作一遍。有重疊、切字或功能故障就擋下來。
+// 用法：node check.mjs [chromium,webkit]
+import http from 'node:http';
+import {spawn} from 'node:child_process';
+import {cp, mkdir, mkdtemp, readdir, readFile} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {createRequire} from 'node:module';
+const playwright = createRequire(import.meta.url)('playwright');
+
+const ENGINES = (process.argv[2] || 'chromium,webkit').split(',');
+const NAMES = {chromium: 'Chrome 核心', webkit: 'Safari 核心'};
+const PHONES = [320, 360, 375, 390, 430], PHONE_ZOOM = [1, 1.15, 1.27, 1.4];
+const WIDE = [[768, 1], [768, 1.15], [1280, 1], [1280, 1.15]];
+
+// ---- 假的 TDX：虛構班次，座位狀態刻意混合有座、有限、無座 ----
+const ST = ['0990','1000','1010','1020','1030','1035','1040','1043','1047','1050','1060','1070'];
+const AT = [0, 10, 18, 31, 44, 57, 73, 85, 95, 106, 122, 145];
+const hm = m => String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+// 每個字代表相鄰兩站：前半標準座、後半商務座
+const SEATS = [['OOOOOOOOOOO','OOOOOOOOOOO'], ['LLLLLLLLLLL','XXXXXXXXXXX'], ['OOOOOXXXXXX','LLLLLLLLLLL'], ['OOOXXXXLLLL','XXXXXXXXXXX'],
+  ['XXXXXXLLLLL','LLXXXXXXXXX'], ['LLXXXXXXLLL','XXXXXXXXXXX'], ['XXXXXXXXXXX','XXXXXXXXXXX'], ['XXXXXXXXXXX','OOOXXXXXOOO']];
+const trains = [];
+for (let i = 0; i < 48; i++) for (const south of [true, false]) {
+  const start = 360 + i * 20, order = south ? ST : [...ST].reverse(), at = south ? AT : AT.map(m => 145 - m).reverse();
+  trains.push({no: String((south ? 101 : 102) + i * 2).padStart(4, '0'), start, order, at, seats: SEATS[i % SEATS.length]});
+}
+function tdx(q, r) {
+  const path = new URL(q.url, 'http://x').pathname, day = path.slice(-10);
+  const send = o => { r.writeHead(200, {'content-type': 'application/json'}); r.end(JSON.stringify(o)); };
+  if (path === '/token') return send({access_token: 'test'});
+  if (path === '/logo') return r.end(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'));
+  if (path.includes('DailyTimetable')) return send(trains.map(t => ({TrainDate: day, DailyTrainInfo: {TrainNo: t.no},
+    StopTimes: t.order.map((id, i) => ({StopSequence: i + 1, StationID: id, ArrivalTime: i ? hm(t.start + t.at[i] - 1) : null, DepartureTime: hm(t.start + t.at[i])}))})));
+  if (path.includes('FreeSeating')) return send({FreeSeatingCars: trains.map(t => ({TrainNo: t.no, Cars: NO_FREE.includes(t.no) ? [] : [10, 11, 12]}))});
+  if (path.includes('Train/Leg')) return send({TrainDate: day, SrcUpdateTime: new Date(Date.now() - 28 * 60000).toISOString(),
+    AvailableSeats: trains.filter(t => !NO_DATA.includes(t.no)).map(t => ({TrainNo: t.no, StopStations: t.order.slice(0, -1).map((id, i) => ({StopSequence: i + 1, StationID: id, NextStationID: t.order[i + 1],
+      StandardSeatStatus: t.seats[0][i], BusinessSeatStatus: t.seats[1][i]}))}))});
+  r.writeHead(404); r.end();
+}
+const listen = handler => new Promise(ok => { const s = http.createServer(handler).listen(0, '127.0.0.1', () => ok([s, `http://127.0.0.1:${s.address().port}`])); });
+
+// 0141、0142 缺座位資料；0143、0144 缺座位資料又沒有自由座
+const NO_DATA = ['0141', '0142', '0143', '0144'], NO_FREE = ['0143', '0144'];
+
+// ---- 用真正的更新程式產生網站 ----
+const root = await mkdtemp(join(tmpdir(), 'pinzo-'));
+for (const f of ['update.mjs', 'template.html', 'config.json', 'announcements.json', 'icon.svg', 'share.png']) await cp(f, join(root, f));
+const [fake, fakeUrl] = await listen(tdx);
+await new Promise((ok, no) => spawn(process.execPath, ['update.mjs'], {cwd: root, stdio: ['ignore', 'ignore', 'inherit'],
+  env: {PATH: process.env.PATH, TDX_AUTH_URL: fakeUrl + '/token', TDX_BASE_URL: fakeUrl, TDX_LOGO_URL: fakeUrl + '/logo', TDX_GAP_MS: '1', TDX_CLIENT_ID: 'test', TDX_CLIENT_SECRET: 'test'}})
+  .on('exit', c => c ? no(Error('更新程式無法產生網站')) : ok()));
+fake.close();
+// ---- 網站上的座位資料要和假 TDX 給的一致：途中有一段沒票就是沒票，其次是快賣完 ----
+{
+  const ABC = '0123456789AB', dir = join(root, 'site', 'data'), file = (await readdir(dir)).filter(f => /^20.*json$/.test(f)).sort()[1];
+  const made = JSON.parse(await readFile(join(dir, file), 'utf8')).trains; let bad = made.length === trains.length ? '' : '班次數量不同';
+  for (const t of trains) {
+    const got = made.find(x => x.n === t.no), at = t.order.map(id => ABC[ST.indexOf(id)]);
+    for (let i = 0; i < 11 && !bad; i++) for (let j = i + 1; j < 12; j++) {
+      const want = t.seats.map(s => NO_DATA.includes(t.no) ? '?' : [...'XLO'].find(x => s.slice(i, j).includes(x))).join('');
+      if (got?.od[at[i] + at[j]] !== want) { bad = `${t.no} 次 ${at[i]}→${at[j]} 應該是 ${want}，網站是 ${got?.od[at[i] + at[j]]}`; break; }
+    }
+  }
+  if (bad) { console.log('座位資料換算錯誤：' + bad); if (process.env.GITHUB_ACTIONS) console.log('::error::座位資料換算錯誤，網站維持上一版'); process.exit(1); }
+}
+const TYPES = {html: 'text/html; charset=utf-8', json: 'application/json', svg: 'image/svg+xml', png: 'image/png'};
+const [web, url] = await listen(async (q, r) => {
+  let p = new URL(q.url, 'http://x').pathname; if (p === '/') p = '/index.html';
+  try { const body = await readFile(join(root, 'site', p.replaceAll('..', ''))); r.writeHead(200, {'content-type': TYPES[p.split('.').pop()] || 'text/plain'}); r.end(body); }
+  catch { r.writeHead(404); r.end(); }
+});
+
+// ---- 搜尋、AI 和聊天軟體不執行程式，只讀原始檔：說明、簡介和預覽圖都要直接在裡面 ----
+{
+  const raw = await (await fetch(url + '/')).text(), bad = [];
+  const text = raw.replace(/<(script|style)>[\s\S]*?<\/\1>/g, '');
+  for (const t of ['拼座是什麼？', '什麼時候用得到？', '有什麼限制？']) if (!text.includes(t)) bad.push('原始檔沒有「' + t + '」');
+  const meta = n => raw.match(new RegExp(`<meta (?:name|property)="${n}" content="([^"]+)"`))?.[1] || '';
+  if (!meta('description') || meta('description') !== meta('og:description')) bad.push('搜尋簡介和分享簡介不同');
+  const pic = await fetch(url + '/' + meta('og:image').split('/').pop()), b = Buffer.from(await pic.arrayBuffer());
+  if (!meta('og:image').startsWith(meta('og:url')) || !pic.ok || b.subarray(1, 4).toString() !== 'PNG' || b.readUInt32BE(16) !== 1200 || b.readUInt32BE(20) !== 630) bad.push('分享預覽圖不存在或尺寸不對');
+  if (bad.length) { console.log('給搜尋和分享用的內容有問題：' + bad.join('、')); if (process.env.GITHUB_ACTIONS) console.log('::error::給搜尋和分享用的內容有問題，網站維持上一版'); process.exit(1); }
+}
+
+// ---- 在網頁裡執行：放大字體、找出版面問題 ----
+function enlarge(ratio) {
+  // 每次都先還原再量原本的字級，重複執行也只會放大一次
+  const els = [...document.querySelectorAll('body *')];
+  els.forEach(e => { if (e.dataset.enlarged) e.style.removeProperty('font-size'); });
+  const size = els.map(e => parseFloat(getComputedStyle(e).fontSize));
+  els.forEach((e, i) => { e.dataset.enlarged = 1; e.style.setProperty('font-size', size[i] * ratio + 'px', 'important'); });
+  dispatchEvent(new Event('resize'));
+}
+function inspect() {
+  const bad = new Set(), seen = e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+  const label = e => e.id || String(e.className).split(' ')[0] || e.tagName.toLowerCase();
+  for (const e of document.querySelectorAll('button,.amount,.badge,.number,.timing,.legFare,.places,.compact'))
+    if (seen(e) && e.clientWidth && e.scrollWidth > e.clientWidth + 2) bad.add('文字超出：' + label(e));
+  const pen = document.createElement('canvas').getContext('2d');
+  for (const e of document.querySelectorAll('#app select')) {
+    if (!seen(e)) continue;
+    const s = getComputedStyle(e), t = e.options[e.selectedIndex]?.text || '';
+    pen.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
+    const need = pen.measureText(t).width + (parseFloat(s.letterSpacing) || 0) * t.length;
+    if (need > e.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) + 4) bad.add('選單切字：' + e.id + '（' + t + '）');
+  }
+  const cross = (box, parts) => {
+    for (const b of document.querySelectorAll(box)) {
+      const a = [...b.querySelectorAll(parts)].filter(seen).map(e => { const g = document.createRange(); g.selectNodeContents(e); return [e, g.getBoundingClientRect()]; });
+      a.forEach(([x, p], i) => a.slice(i + 1).forEach(([y, q]) => {
+        if (x.contains(y) || y.contains(x)) return;
+        if (Math.min(p.right, q.right) - Math.max(p.left, q.left) > 2 && Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top) > 4) bad.add('互相重疊：' + label(x) + ' 和 ' + label(y));
+      }));
+    }
+  };
+  cross('.summary', '.number,.timing,.amount,.toggle,.badge,.risk,.changes,.mobileDuration,.mobileQty');
+  cross('.leg', '.places strong,.badge,.legMoney,.risk'); cross('.planHead', '.compact,strong'); cross('.cheaper', 'b,span'); cross('.helpLink', 'button,a');
+  for (const e of document.querySelectorAll('.places strong,.badge,.amount')) if (seen(e) && e.offsetHeight > parseFloat(getComputedStyle(e).fontSize) * 2.7) bad.add('不該拆行：' + label(e));
+  if (document.documentElement.scrollWidth > innerWidth + 1) bad.add('整頁可以左右滑動');
+  return [...bad];
+}
+
+// ---- 逐一檢查 ----
+const problems = []; let count = 0;
+await mkdir('check-shots', {recursive: true});
+for (const engine of ENGINES) {
+  const browser = await playwright[engine].launch();
+  for (const [width, zoom] of [...PHONES.flatMap(w => PHONE_ZOOM.map(z => [w, z])), ...WIDE]) {
+    const phone = width < 700, name = `${NAMES[engine]}　寬 ${width}　字 ${zoom} 倍`, found = [];
+    const ctx = await browser.newContext({viewport: {width, height: 844}, isMobile: phone, hasTouch: phone, timezoneId: 'Asia/Taipei', locale: 'zh-TW'});
+    const page = await ctx.newPage(); page.setDefaultTimeout(10000);
+    // 記下按「分享給朋友」時送出的內容，不真的打開分享選單
+    await page.addInitScript(() => { const keep = async d => { window.sent = typeof d === 'string' ? d : d.text + d.url; };
+      Object.defineProperty(navigator, 'share', {value: keep, configurable: true}); Object.defineProperty(navigator, 'clipboard', {value: {writeText: keep}, configurable: true}); });
+    // iPhone 和 Mac 的 Safari 點按鈕時，按鈕不會取得焦點，焦點會跑到外層。GitHub 上的 Safari 核心沒有這個行為，所以在這裡模擬
+    await page.addInitScript(() => document.addEventListener('mousedown', e => {
+      const b = e.target.closest?.('button'); if (!b || !window.likeSafari) return;
+      e.preventDefault(); const up = b.parentElement?.closest('[tabindex],a[href]'); if (up) up.focus({preventScroll: true}); else document.activeElement?.blur?.();
+    }));
+    const hit = l => phone ? l.tap() : l.click();
+    page.on('pageerror', e => found.push('程式錯誤：' + e.message));
+    // 計次服務不屬於版面檢查，不連出去
+    await page.route(u => u.origin !== url, r => r.abort());
+    const look = async where => { if (zoom !== 1) await page.evaluate(enlarge, zoom); found.push(...(await page.evaluate(inspect)).map(x => where + '　' + x)); };
+    const expect = (ok, text) => { if (!ok) found.push('功能：' + text); };
+    try {
+      await page.goto(url);
+      expect(await page.isVisible('#gate'), '進站沒有出現聲明');
+      expect(!/__[A-Z_]+__/.test(await page.content()), '網頁有沒填好的內容');
+      expect(!(await page.isVisible('#howTo')), '每天第一次的聲明不該出現使用說明');
+      await look('聲明'); await page.click('#agree');
+      expect(!(await page.isVisible('#gate')), '確認後聲明沒有關閉');
+      await look('首頁');
+      const day = await page.$$eval('#day option', o => o[2].value);
+      await page.selectOption('#day', day); await page.selectOption('#lo', '10:00'); await page.selectOption('#hi', '13:00'); await page.selectOption('#qty', '10');
+      for (const [from, to] of [['0', 'B'], ['B', '1']]) {
+        await page.selectOption('#from', from); await page.selectOption('#to', to);
+        await page.click('#queryButton'); await page.waitForSelector('.train');
+        await page.waitForTimeout(900);
+        expect(await page.evaluate(() => { const y = document.querySelector('#results').getBoundingClientRect().top; return y >= 0 && y < innerHeight * .75; }), '查完後沒有捲到結果');
+        const n = await page.locator('.train').count(); expect(n >= 5, '查到的班次太少');
+        await look('班次列表');
+        // 一般字級、390 以上的手機，5 位數以內的票價要和時間同一行
+        if (phone && zoom === 1 && width >= 390) expect(await page.evaluate(() => [...document.querySelectorAll('.train')].every(t => { const a = t.querySelector('.timing').getBoundingClientRect(), b = t.querySelector('.amount').getBoundingClientRect(); return Math.abs((a.top + a.bottom) - (b.top + b.bottom)) < 16; })), '票價被擠到下一行');
+        // 每一種座位搭配都展開看
+        for (let i = 0; i < Math.min(n, 8); i++) await page.locator('.train').nth(i).locator('.summary').click();
+        if (from === 'B' && !(await page.isVisible('#d0142'))) await page.click('#t0142 .summary');
+        await look('展開明細');
+      }
+      // 缺座位資料的班次要標出來，不能看起來像賣完
+      const lost = page.locator('section.fallback', {hasText: '暫無座位資料'});
+      expect(await lost.locator('.train').count() === 1 && await lost.locator('#t0142').count() === 1, '缺座位資料的班次沒有標出來');
+      expect((await page.innerText('#results')).includes('暫無座位資料的車次　0144'), '缺資料又沒有自由座的班次沒有標出來');
+      expect((await page.innerText('#d0142')).includes('不代表賣完'), '缺座位資料的明細沒有說明');
+      // 首選是全程商務、另有便宜又不用站的搭法：要提示，按下就切換
+      const hint = page.locator('#t0138 .cheaper');
+      expect(await hint.count() === 1 && (await hint.innerText()).includes('每人省約'), '沒有提示較便宜的搭法');
+      const before = await page.innerText('#t0138 .amount'); await hint.click();
+      expect(await hint.count() === 0 && await page.innerText('#t0138 .amount') !== before && !(await page.innerText('#t0138 .combo')).includes('可能站'), '按提示後沒有切換到較便宜的搭法');
+      const menu = page.locator('[data-act=menu]').first();
+      if (await menu.count()) {
+        // 兩種點法都要能切換：按鈕會取得焦點（Android、電腦 Chrome）和不會（iPhone、Safari）
+        const label = page.locator('.train', {has: page.locator('[data-act=menu]')}).first().locator('.compact');
+        for (const safari of [false, true]) {
+          const who = safari ? '（iPhone 點法）' : '';
+          await page.evaluate(v => { window.likeSafari = v; }, safari);
+          await hit(menu); expect(await page.locator('.pickList').count() === 1, '建議選單打不開' + who); if (!safari) await look('建議選單');
+          const all = page.locator('.pickList button'), n = await all.count(), want = '建議 ' + (safari ? 1 : n);
+          await hit(all.nth(safari ? 0 : n - 1)); await page.waitForTimeout(50);
+          expect(await page.locator('.pickList').count() === 0, '選完後選單沒有收起' + who); expect(await label.innerText() === want, '點其他建議沒有切換' + who); await look('換建議後');
+        }
+      } else expect(false, '找不到可切換的建議');
+      const row = page.locator('.train.open').first(), legs = p => p.locator('.train.open .legs').first().innerText();
+      await row.locator('[data-act=share]').click(); await page.waitForFunction(() => window.sent, null, {timeout: 3000});
+      const sent = await page.evaluate(() => window.sent), hash = sent.slice(sent.indexOf('#')), no = (await row.getAttribute('id')).slice(1); await look('按下分享後');
+      expect(hash.startsWith(`#B1-${day}-dep-1000-1300-10-${no}-`) && sent.includes(no + ' 次，左營'), '分享內容不對：' + sent);
+      const friend = await ctx.newPage(); friend.setDefaultTimeout(10000); friend.on('pageerror', e => found.push('分享連結程式錯誤：' + e.message));
+      await friend.route(u => u.origin !== url, r => r.abort()); await friend.goto(url + '/' + hash); await friend.waitForSelector('#t' + no + '.open');
+      expect(await legs(friend) === await legs(page), '朋友打開分享連結，看到的座位搭配不同'); await friend.close();
+      await page.click('#showTerms'); expect(await page.isVisible('#howTo') && (await page.innerText('#howTo')).startsWith('拼座是什麼？'), '使用說明打不開'); await look('使用說明');
+      await page.click('#agree'); expect(!(await page.isVisible('#gate')), '使用說明關不掉');
+    } catch (e) { found.push('操作中斷：' + e.message.split('\n')[0]); }
+    count++;
+    const list = [...new Set(found)];
+    if (list.length) {
+      problems.push(...list.map(x => name + '　' + x));
+      await page.screenshot({path: `check-shots/${engine}-${width}-${zoom}.png`, fullPage: true}).catch(() => {});
+    }
+    await ctx.close();
+  }
+  await browser.close();
+}
+web.close();
+if (problems.length) {
+  console.log(`檢查沒通過，共 ${problems.length} 個問題：\n` + problems.join('\n'));
+  if (process.env.GITHUB_ACTIONS) console.log('::error::版面或功能檢查沒通過，網站維持上一版，請看上方清單');
+  process.exit(1);
+}
+console.log(`檢查通過：${count} 種組合都沒有問題`);

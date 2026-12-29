@@ -1,11 +1,20 @@
 <!doctype html>
 <html lang="zh-Hant-TW">
 <head>
-<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src '__SCRIPT_HASH__'; style-src '__STYLE_HASH__'; connect-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'; img-src 'self'">
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src '__SCRIPT_HASH__'; style-src '__STYLE_HASH__'; connect-src 'self'__RELAY_SRC__; form-action 'none'; base-uri 'none'; object-src 'none'; img-src 'self'__COUNT_SRC__">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#fcfbf7"><meta name="referrer" content="no-referrer">
-<title>拚座 PinZo｜高鐵分段座位試算（非官方）</title>
-<meta name="description" content="查同一班高鐵分段購票的座位搭配與估價。非官方網站，不代訂、不收款。">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta property="og:title" content="拼座 PinZo｜高鐵分段座位試算（非官方）">
+<meta property="og:description" content="免費、非官方的台灣高鐵座位搭配試算工具。高鐵沒位子時，比較同一班車的不同座位搭配，找站得比較少的搭法。票況不是即時的，購票前請以高鐵官網為準。">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="拼座 PinZo"><meta property="og:locale" content="zh_TW">
+<meta property="og:image" content="https://pinzo-tw.github.io/pinzo/share.png"><meta property="og:image:type" content="image/png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="拼座 PinZo：高鐵沒位子？換個搭法，可能少站一點。非官方網站，不賣票。">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:url" content="https://pinzo-tw.github.io/pinzo/">
+<title>拼座 PinZo｜高鐵分段座位試算（非官方）</title>
+<meta name="description" content="免費、非官方的台灣高鐵座位搭配試算工具。高鐵沒位子時，比較同一班車的不同座位搭配，找站得比較少的搭法。票況不是即時的，購票前請以高鐵官網為準。">
 <style>/* PinZo 02 • railway signage */
 :root{
  --ink:#101110;--orange:#ff531a;--paper:#fcfbf7;--tint:#ffefdb;
@@ -76,17 +85,16 @@ select:disabled{opacity:.65}
 #error,#notice:not(:empty){background:var(--tint);margin-top:1rem;padding:.75rem 1rem}
 #error{border:0;border-left:5px solid var(--orange);font-weight:700}
 #notice:not(:empty){border-left:4px solid var(--ink)}
-.tbtn{padding:.75rem 1.4rem;margin:auto}
-footer{display:grid;gap:.85rem;color:var(--muted);font-size:.875rem;padding:1rem 0 2.2rem}
+footer{display:grid;gap:.4rem;color:var(--muted);font-size:.875rem;padding:1rem 0 2.2rem}
 #queryInfo:empty{display:none}
 #queryInfo{text-align:center;max-width:39em;margin:auto;line-height:1.65;text-wrap:balance}
-.source{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap;font-weight:600}
-#edition{font-size:.8125rem}
 
 /* Search stays editable while the full list is visible. */
 .srOnly{position:absolute;overflow:hidden;width:1px;height:1px;clip-path:inset(50%);white-space:nowrap}
-#queryInfo:not(:empty)+.source{justify-content:center;gap:1rem;font-weight:500;font-size:.8125rem}
 #results{margin-top:1.2rem}
+.share{padding-bottom:1rem}
+.share button{display:flex;align-items:center;justify-content:center;gap:.55em;width:100%;min-height:3.4rem;padding:.6rem 1rem;border:2px solid var(--ink);background:#fff;font-weight:850;line-height:1.3}
+.share input{width:100%;margin-top:.6rem;padding:.7rem .8rem;border:1px solid var(--ink);border-radius:0;background:#fff;color:inherit;font:inherit;font-size:1rem}
 .table{border-bottom:3px solid}
 .grid{display:grid;align-items:center;width:100%;grid-template-columns:13% 29% 28% 13% 11% 6%;padding-inline:3%;text-align:left}
 .thead{background:var(--ink);color:var(--paper);min-height:2.85rem;font-size:.9375rem;font-weight:700}
@@ -122,15 +130,16 @@ footer{display:grid;gap:.85rem;color:var(--muted);font-size:.875rem;padding:1rem
 .toggle svg{stroke-width:3}
 .open .toggle svg{transform:rotate(180deg)}
 .mobileDuration,.mobileQty,.timing>svg,.under .per{display:none}
+.cheaper{display:flex;flex-wrap:wrap;gap:.1rem .7rem;width:100%;min-height:2.75rem;align-items:center;padding:.55rem .8rem;margin:.2rem 0 .6rem;border:1px solid;background:var(--paper);color:var(--ink);font-size:.92rem;line-height:1.45;text-align:left;cursor:pointer}
+.cheaper b{text-decoration:underline;text-underline-offset:.2em}
 .fallback{margin-top:1.4rem}
+.fallback>p{margin:0 0 .8rem;font-size:.95rem;line-height:1.5}
 .fallback h2{font-size:1.03rem;font-weight:750;line-height:1.4;border-left:5px solid var(--orange);padding:.1rem .65rem;margin:0 0 .8rem}
 .detail{margin-inline:3%;border-top:2px dashed #77766d}
 .planHead,.under{gap:1.5rem;padding-block:1rem}
 .per{font-size:.9375rem;color:var(--muted);font-weight:500;margin-left:auto}
 .pick{width:7rem;min-height:2.55rem;flex:none}
-.pick select{position:absolute;inset:0;height:100%;opacity:0;z-index:1}
-.pick:focus-within{outline:3px solid #1655bd;outline-offset:2px}
-.pick .compact{display:flex;align-items:center;padding:0 .8rem;font-size:.95rem;font-weight:750;border:2px solid;height:2.55rem}
+.pick .compact{display:flex;align-items:center;width:100%;background:var(--paper);padding:0 .8rem;font-size:.95rem;font-weight:750;border:2px solid;height:2.55rem}
 .pick:after{right:.85em;border-width:0 2px 2px 0}
 .under{border-top:1px solid;min-height:4.8rem;justify-content:space-between;font-size:.96rem}
 .under a{padding:.75rem 1.55rem}
@@ -184,7 +193,7 @@ footer{display:grid;gap:.85rem;color:var(--muted);font-size:.875rem;padding:1rem
  .steps .legFare .legMoney{order:1}
 }
 @media(hover:hover){
- .primary:hover,.under a:hover,.tbtn:hover,#swapRoute:hover{background:var(--ink);color:var(--paper)}
+ .primary:hover,.under a:hover,.tbtn:hover,#swapRoute:hover,.share button:hover{background:var(--ink);color:var(--paper)}
  .summary:hover{background:#f3f1e9}
  .open .summary:hover{background:#ffe3c2}
  .select:hover{background:#f5f1e8}
@@ -228,12 +237,7 @@ footer{display:grid;gap:.85rem;color:var(--muted);font-size:.875rem;padding:1rem
  .combo:has(.sep){flex-direction:column;align-items:flex-start;gap:.32rem}
  .facts:has(.sep){align-items:flex-start;line-height:1.56rem}
  .open .combo:has(.sep) .ok,.open .combo:has(.sep):not(:has(.c2)) .risk{display:none}
- .facts:has(.badge:nth-child(5)){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.2rem .45rem}
- .combo:has(.badge:nth-child(5)){max-width:100%;grid-row:1/3}
- .combo:has(.badge:nth-child(5)) .badges{flex-wrap:wrap}
- .facts:has(.badge:nth-child(5)) :is(.changes,.mobileQty){grid-column:2;text-align:right;line-height:1.3}
  .summary:has(.dayMarker){padding-top:1.6rem}
- .facts:has(.badge:nth-child(5)) .mobileDuration{display:none}
  .detail{margin-inline:4.15%}
  .planHead{gap:1.04rem;font-size:.965rem;padding-block:.8rem .4rem}
  .pick{width:6.5rem;min-height:2.75rem}
@@ -298,7 +302,6 @@ footer{display:grid;gap:.85rem;color:var(--muted);font-size:.875rem;padding:1rem
  .leg,.legs:not(.track) .leg{grid-template-columns:38% 22% 40%;padding-left:1.82rem}
  .legMoney{font-size:.96rem}
  .places strong{gap:.32rem}
- .source{font-size:.84rem}
  #queryInfo{font-size:.81rem;text-wrap:pretty}
 }
 @media(max-width:26.99rem){
@@ -349,24 +352,11 @@ footer{display:grid;gap:.85rem;color:var(--muted);font-size:.875rem;padding:1rem
 #sourceNote + #error:not([hidden]){margin-top:.5rem}
 
 
-#bookingHelp{border-top:1px solid #c9c8bf;line-height:1.6}
-#bookingHelp summary,.copyUrl{font-weight:750;cursor:pointer;color:var(--ink);min-height:2.75rem;padding-block:.68rem}
-#bookingHelp summary{width:fit-content}
-#bookingHelp .bookingTools{justify-content:start;margin:.35rem 0}
-.bookingTools{display:flex;align-items:center;justify-content:end;gap:0 .65rem;flex-wrap:wrap;font-size:.89rem;color:var(--muted)}
-.detail .bookingTools{margin-top:-.65rem;padding-bottom:.45rem}
-.bookingTools a{display:inline-block;padding-block:.7rem;min-height:2.75rem}
-.copyUrl{text-decoration:underline;text-underline-offset:.2em}
-.copyStatus:not(:empty){flex-basis:100%;text-align:right;padding:0 0 .55rem;color:var(--risk)}
-#bookingHelp .copyStatus{text-align:left}
-.copyStatus code,.bookingTools a{overflow-wrap:anywhere;word-break:break-word;-webkit-user-select:all;user-select:all}
-.copyStatus code{display:block;font:inherit;color:var(--ink);padding-block:.5rem}
 @media(max-width:22rem){
  .summary{grid-template-columns:auto 1fr auto;grid-template-areas:"no timing toggle" "price price price" "combo combo combo";gap:.35rem .75rem}
  .timing{justify-content:center;gap:.45rem}
  .amount{text-align:left}
  .calendar svg{display:none}
- .detail .bookingTools{justify-content:center}
  .planHead{flex-wrap:wrap}
 }
 @media(max-width:18.99rem){
@@ -378,17 +368,11 @@ footer{display:grid;gap:.85rem;color:var(--muted);font-size:.875rem;padding:1rem
  .leg,.legs:not(.track) .leg{display:flex;flex-wrap:wrap}
  .legFare{align-items:flex-start}
 }
-#sourceHelp{margin:.55rem 0 1.2rem;line-height:1.65;max-width:54rem;overflow-wrap:anywhere}
-#sourceHelp summary{cursor:pointer;font-weight:700;min-height:2.75rem;display:list-item;line-height:2.75rem}
 #sourceHelp a{color:inherit;text-decoration:underline;text-underline-offset:.2em}
 
-.topRail,.tools,.tools button,.sheetTop,.fieldHead{display:flex;align-items:center}
+.topRail,.sheetTop,.fieldHead{display:flex;align-items:center}
 .topRail,.sheetTop,.fieldHead{justify-content:space-between}
 .topRail{position:relative;z-index:1;gap:.45rem}
-.tools{gap:1.6rem;background:var(--paper)}
-.tools button{min-height:2.75rem;font-size:1rem;gap:.46em;font-weight:750;white-space:nowrap}
-.tools button svg{width:1.25em;height:1.25em}
-.tools button:hover,.sheetTop button:hover{color:#aa3105}
 .hero{padding-block:1.05rem 1.25rem}
 .hero .network{width:auto;height:37%;bottom:8%;right:0;left:auto}
 .intro{margin-top:1.05rem}
@@ -407,16 +391,8 @@ html:has(dialog[open]:not(.inlineGuide)){overflow:hidden}
 .sheetBody:focus-visible{outline-offset:-3px}
 .sheet h3,.sheet h4{margin:0;line-height:1.4}
 .sheet h3{font-size:1.12rem;font-weight:850}
-.sheet p,.bulletin{font-size:1rem;line-height:1.55}
+.sheet p{font-size:1rem;line-height:1.55}
 .sheet p{color:#3c3e38}
-.bulletin{border-left:4px solid var(--orange);background:#ffecdc;padding:.9rem 1.1rem}
-.bulletin h3{color:#913107;font-size:.94rem;margin-bottom:.5rem}
-.bulletin h4{font-size:1.15rem;letter-spacing:-.015em;margin-bottom:.28rem}
-.bulletin article+article{border-top:1px dashed #b89479;margin-top:.8rem;padding-top:.8rem}
-.bulletin time{display:block;font-size:.85rem;color:#76452e;margin-bottom:.23rem}
-.bulletin article:first-child time{float:right;margin-top:-1.8rem}
-.bulletin article p{white-space:pre-wrap}
-.bulletin button{text-decoration:underline}
 .guide{margin-top:1.25rem}
 .guide ol{margin:.8rem 0 0;padding:0;list-style:none}
 .guide li{position:relative;border-left:2px solid;padding-left:1.18rem;padding-bottom:.85rem;margin-left:.45rem}
@@ -447,8 +423,6 @@ html:has(dialog[open]:not(.inlineGuide)){overflow:hidden}
 @media(max-width:47.99rem){
  .hero{padding-block:.55rem .92rem}
  .intro{margin-top:.5rem}
- .tools{gap:1rem}
- .tools button{font-size:.93rem}
  .hero .network{height:auto;width:42%;bottom:14%;left:58%;right:auto}
  .sheet{--edge:1.2rem;width:calc(100% - 1.5rem);max-height:94dvh}
  .sheetTop{padding:.54rem 0}
@@ -457,20 +431,14 @@ html:has(dialog[open]:not(.inlineGuide)){overflow:hidden}
  .sheetBottom{padding:.6rem var(--edge) 1rem}
  .guide{margin-top:1rem}
  .guide li{padding-bottom:.64rem;padding-left:1.03rem}
- .bulletin{padding:.75rem .87rem}
- .bulletin h4{font-size:1.06rem}
 }
 @media(max-width:32rem){
- .tools button svg{display:none}
- .tools{gap:.8rem}
  .brand{font-size:clamp(1.02rem,5.15vw,1.34rem)}
- .tools button{font-size:clamp(.875rem,3.84vw,1rem)}
  .hero .network{width:39%;left:61%;bottom:16%}
 }
 @media(max-width:23.7rem){
  .hero .network{left:67%;width:34%;bottom:22%}
  .sheet{--edge:.92rem}
- .tools{gap:.54rem}
  .brand{font-size:1.01rem}
 }
 @media(max-width:19rem){.topRail{flex-wrap:wrap}.hero .network{display:none}}
@@ -491,13 +459,104 @@ html:has(dialog[open]:not(.inlineGuide)){overflow:hidden}
 #qaStatus{font-weight:750;color:var(--risk)}
 #qaStatus[data-pass="yes"]{color:var(--ok)}
 #qaSummary{white-space:pre-wrap;background:var(--tint);padding:.6rem;-webkit-user-select:all;user-select:all}
-.unofficial{margin:0 0 14px;padding:10px 14px;border-left:4px solid var(--orange);background:var(--paper);font-size:14px;line-height:1.6}
-.credit{display:flex;align-items:center;gap:10px;margin:0 0 14px;font-size:14px;line-height:1.5}.credit small{font-size:12px}.credit img{height:32px;width:auto;background:#fff}
+#ageText{white-space:nowrap}
+@media(max-width:48rem){.unofficial .comma{display:none}.unofficial .official{display:block}}
+.unofficial{margin:0 0 14px;padding:10px 0 10px 12px;border-left:4px solid var(--orange);background:var(--paper);font-size:14px;line-height:1.6}
 .banner{margin:0 0 14px;padding:10px 14px;border:2px solid var(--orange);background:var(--paper);font-size:14px;line-height:1.6}
-.buyNote{margin:10px 0 0;padding:10px 12px;border:1px solid currentColor;border-radius:6px;font-size:14px;line-height:1.6}
+.buyNote{margin:10px 0 14px;padding:10px 12px;border:1px solid currentColor;border-radius:6px;font-size:14px;line-height:1.6}
+#gate{width:min(30rem,calc(100% - 2rem));max-height:78vh;max-height:78dvh}
+#gateTitle{outline:0}
+.helpLink{display:flex;flex-wrap:wrap;gap:0 1.8rem;border-top:1px solid #c9c8bf;padding-top:.5rem}
+#sourceHelp{line-height:1.6;max-width:54rem;overflow-wrap:anywhere}
+#sourceHelp summary{cursor:pointer;padding:.5rem 0}
+#sourceHelp summary img{height:28px;width:auto;background:#fff;vertical-align:middle;margin-right:.5rem}
+#sourceHelp p{margin-top:.5rem}
+#age{font-variant-numeric:tabular-nums}
+#howTo{margin:0 0 1rem;padding:.8rem 1rem;background:var(--tint);border-left:4px solid var(--orange)}
+#howTo p{font-size:.93rem;margin-top:.2rem}
+#howTo p+h3{margin-top:.75rem}
+#showTerms,.helpLink a{color:var(--ink);text-decoration:underline;text-underline-offset:.2em;font-weight:750;min-height:2.75rem;display:inline-flex;align-items:center}
+#app[hidden]{display:none}
+#gate ol{margin:0;padding:0;list-style:none;counter-reset:g}
+#gate li{counter-increment:g;padding:.6rem 0 .6rem 1.9rem;border-bottom:1px solid #dddcd3;position:relative}
+#gate li:first-child{padding-top:0}
+#gate li:first-child:before{top:-.08rem}
+#gate li:last-child{border-bottom:0}
+#gate li:before{content:counter(g);position:absolute;left:0;top:.52rem;font-weight:900;font-size:1.1rem;color:var(--risk)}
+#gate li strong{font-size:1rem;font-weight:850}
+#gate li p{margin:.1rem 0 0;font-size:.93rem;line-height:1.55}
+#gate .sheetBottom{border-top:1px solid #c9c8bf;padding-top:.9rem}
+/* 方案選單 */
+.pickList{position:absolute;z-index:6;top:calc(100% + 5px);left:0;width:min(21rem,calc(100vw - 2.6rem));background:var(--paper);border:2px solid var(--ink);box-shadow:0 10px 26px rgba(16,17,16,.22)}
+.pickList button{display:block;width:100%;text-align:left;padding:.7rem .85rem;line-height:1.5;font-size:.95rem}
+.pickList button+button{border-top:1px solid #cfcbbd}
+.pickList b{display:block;font-weight:800}
+.pickList span{display:block;color:var(--muted)}
+.pickList .warn{color:var(--risk);font-weight:650}
+.pickList button[aria-selected="true"]{background:var(--tint);box-shadow:inset .3rem 0 var(--orange)}
+.pickList button:hover{background:#f5f1e8}
+.pickList button[aria-selected="true"]:hover{background:#ffe3c2}
+/* 展開的車次整塊換底色，和其他車次區分 */
+.train.open{background:#fff5e6}
+.open .summary{background:#ffe3c2}
+.open .buyNote{background:var(--paper)}
+/* 頁首留白 */
+.hero{padding-top:1.6rem}
+.brand{gap:.5em}
+.intro{margin-top:2rem}
+.hero .network{height:30%}
+@media(max-width:48rem){.hero{padding-block:.55rem .7rem}.intro{margin-top:1.2rem}.intro p{margin-top:.4rem}.hero .network{height:auto;width:30%;left:auto;right:0;bottom:16%}}
+/* 使用者把手機字體放大時，各欄位依文字寬度讓位，放不下就換行，不互相重疊 */
+.badge{padding-inline:.35em;flex:none}
+.summary .amount{min-width:max-content}
+.meta{display:contents}
+.grid{grid-template-columns:12% 28% 27% 12% 15% 6%}
+.pick{width:auto}
+.pick .compact{padding-right:2.3em;white-space:nowrap}
+#ruler{position:absolute;visibility:hidden;white-space:nowrap;font-size:1rem;pointer-events:none}
+.time{display:flex;flex-wrap:wrap;height:auto;min-height:2.875rem}
+.time .select{flex:1 1 0;min-width:max-content}
+.time .select:first-child{flex:none;width:auto}
+.time .select:first-child select{padding-right:1.5em}
+.box,.qtyF .select{height:auto;min-height:2.875rem}
+.calendar{flex-wrap:nowrap}.calendar svg{flex:none}.calendar .select{min-width:max-content}
+.qtyF .select{min-width:max-content}
+.fields{grid-template-columns:minmax(max-content,32fr) minmax(0,48fr) minmax(max-content,20fr)}
+@media(max-width:59.999rem){
+ .summary{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .8rem;padding-right:calc(3.5% + 2.6rem)}
+ .places strong{white-space:nowrap}
+ .tight .facts{display:contents}
+ .tight .badges{order:3}.tight .combo>.risk{order:4}.tight .summary .amount{order:5}
+ .tight .facts:has(.sep) .badges{flex:1 0 100%}
+ .tight .meta{order:6;flex:1 0 100%;margin-left:0}
+ .tight .leg,.tight .legs:not(.track) .leg{grid-template-columns:1fr auto;gap:.5rem}
+ .tight .legCab{grid-column:1;flex-direction:row;align-items:center;gap:.45rem}
+ .tight .legFare{grid-column:2;grid-row:1 / 3}
+ .number{min-width:2.7em;font-variant-numeric:tabular-nums}
+ .timing{width:auto;flex:none;gap:.35rem;justify-content:flex-start;white-space:nowrap}
+ .summary .amount{margin-left:auto;text-align:right}
+ .facts{order:5;flex:1 0 100%;margin-right:0;gap:.4rem .7rem;justify-content:flex-start;line-height:1.5}
+ .facts .combo{display:contents}
+ .facts .badges{flex-wrap:nowrap}
+ .facts:has(.sep) .badges{flex:1 0 100%}
+ .meta{display:flex;gap:.8rem;margin-left:auto;white-space:nowrap}
+ .meta .mobileDuration{display:block}
+ .toggle{position:absolute;right:3.5%;top:1.25rem}
+ .pair select{padding-right:.45em}
+ .leg,.legs:not(.track) .leg{grid-template-columns:minmax(0,37fr) minmax(max-content,23fr) minmax(max-content,40fr);column-gap:.4rem}
+}
+@media(max-width:47.99rem){
+ .fields{grid-template-columns:minmax(max-content,63fr) minmax(max-content,37fr)}
+}
+@media(max-width:23.7rem){
+ .pair select{padding-right:.34em}
+ .leg,.legs:not(.track) .leg{grid-template-columns:1fr auto}
+}
+@media(max-width:18.99rem){.fields{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:47.99rem){.summary{column-gap:.55rem;padding-right:calc(3.5% + 1.9rem)}.number{min-width:2.55em}}
 </style>
 </head>
-<body data-dates="__DATES__">
+<body data-dates="__DATES__" data-src="__SRC__" data-built="__BUILT__" data-span="__SPAN__" data-count="__COUNT__" data-relay="__RELAY__">
 <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="symbols">
  <symbol id="logo" viewBox="0 0 54 32">
   <path d="M0 22Q0 18 8 10L14 4Q19 0 25 0H48Q54 0 52 6L47 21Q46 26 40 26H4Q0 26 0 22Z" fill="currentColor" stroke="none"/>
@@ -505,24 +564,20 @@ html:has(dialog[open]:not(.inlineGuide)){overflow:hidden}
   <path d="M24 19H30L33 8M35 19H41L44 8" stroke="white" stroke-width="3.7"/>
   <path d="M2 30H43" stroke-width="2.5"/>
  </symbol>
- <symbol id="broadcast" viewBox="0 0 24 24"><path d="M3 9h5l12-5v16L8 15H3zM8 9v6m-3 0 1 5h4l-1-5"/></symbol>
- <symbol id="chat" viewBox="0 0 24 24"><path d="M3 4h18v13H9l-6 4zM7 9h10m-10 4h6"/></symbol>
  <symbol id="dismiss" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
  <symbol id="find" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.9"/><path d="m15.3 15.3 5.6 5.6"/></symbol>
  <symbol id="calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7.5 3v4m9-4v4M3 10h18M7.5 14h1m3.5 0h1M7.5 17.5h1"/></symbol>
  <symbol id="swap" viewBox="0 0 24 24"><path d="M3 8h18l-5-5M21 16H3l5 5"/></symbol>
  <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+ <symbol id="send" viewBox="0 0 24 24"><path d="M12 15V3m-4 4 4-4 4 4M8 11H5v10h14V11h-3"/></symbol>
  <symbol id="rail" viewBox="0 0 24 24"><path d="M2 12h20m-6-6 6 6-6 6"/></symbol>
 </svg>
 
 <header class="mast">
  <div class="wrap hero">
   <div class="topRail">
-  <div class="brand"><svg aria-hidden="true"><use href="#logo"/></svg>拚座 PinZo</div>
-  <nav class="tools" aria-label="網站服務">
-   <button type="button" id="openNews" hidden aria-haspopup="dialog" aria-controls="newsSheet"><svg aria-hidden="true"><use href="#broadcast"/></svg>網站公告</button>
-   
-  </nav></div>
+  <div class="brand"><svg aria-hidden="true"><use href="#logo"/></svg>拼座 PinZo</div>
+  </div>
   <div class="intro"><h1>旅行，就該輕輕鬆鬆</h1><p>車票不便宜，對自己好一點</p></div>
   <svg class="network" viewBox="0 0 570 186" fill="none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
  <g stroke-width="19" stroke-linejoin="miter">
@@ -539,15 +594,15 @@ html:has(dialog[open]:not(.inlineGuide)){overflow:hidden}
  </div>
 </header>
 <main class="wrap">
- <p class="unofficial"><strong>非官方網站</strong>　與台灣高鐵、交通部無關。座位資訊不是即時的，付款前請到高鐵官網確認每一段都有票。</p>
- __BANNER__
- <p class="credit">__BADGE__<span>資料來源：交通部運輸資料流通服務平臺（TDX）、台灣高鐵<br><small>資料介接「交通部TDX平臺」</small></span></p>
- <section class="search" aria-label="查詢高鐵班次">
   <div id="unsupported">
    <strong>尚未啟動查詢</strong>
    <p>若無法載入，請確認已啟用 JavaScript。在 LINE 內可改用外部瀏覽器開啟。</p>
    
   </div>
+ <div id="app" hidden>
+ <p class="unofficial"><span>票況非即時，</span><span id="ageText" hidden>上次更新於 <strong id="age"></strong> 前<span class="comma">，</span></span><span class="official">實際票況以高鐵官方為主。</span></p>
+ __BANNER__
+ <section class="search" aria-label="查詢高鐵班次">
   <div id="query" role="search" aria-label="查詢班次" hidden>
    <div class="pair">
     <label>出發站<span class="select"><select id="from" autocomplete="off"></select></span></label>
@@ -566,65 +621,52 @@ html:has(dialog[open]:not(.inlineGuide)){overflow:hidden}
     </div>
     <label class="qtyF">人數<span class="select"><select id="qty" autocomplete="off" aria-label="全票人數"></select></span></label>
    </div>
-   <button class="primary" id="queryButton" type="button" aria-controls="results" aria-describedby="sourceNote error"><svg><use href="#find"/></svg>查詢班次</button>
+   <button class="primary" id="queryButton" type="button" aria-controls="results" aria-describedby="sourceNote error"><svg><use href="#find"/></svg>拼座</button>
   </div>
-  <p id="sourceNote" role="status" hidden></p>
+  <p id="sourceNote" hidden></p>
   <div id="error" hidden role="alert"></div>
  </section>
  <div id="notice" role="status" aria-live="polite" aria-atomic="true"></div>
  <div class="srOnly" id="resultAlert" role="status" aria-live="polite" aria-atomic="true"></div>
  <section id="results" aria-label="查詢結果" aria-describedby="sourceNote" tabindex="-1" hidden></section>
+  <span id="ruler" aria-hidden="true">國國國國國國國國國國</span>
  <footer>
   <p id="queryInfo"></p>
-  <details id="bookingHelp">
-   <summary>高鐵訂票網址與使用說明</summary>
-   <p>若 LINE 無法開啟新分頁，請長按下方網址複製，貼到外部瀏覽器。</p>
-   <div class="bookingTools">
-    <a href="https://irs.thsrc.com.tw/IMINT?locale=tw" target="_blank" rel="noopener noreferrer">https://irs.thsrc.com.tw/IMINT?locale=tw</a>
-    <button id="copyUrl" type="button" class="copyUrl" hidden>複製訂票網址</button>
-    <span class="copyStatus" role="status"></span>
-   </div>
-   <p>本站不代訂、不收款。查詢時只下載該日期的資料，路線、時段與人數都在你的裝置上計算，不會傳出去。開啟或複製訂票網址不會帶入查詢條件。</p>
-   <p>分段購票可能只買到部分區間。每一段都要另行確認，依票面指定的車次與座位搭乘。自由座只限當日購買，可能需要站立，車廂配置與人潮管制請依現場公告。</p>
-   <p>高鐵旅客運送契約沒有提到分段購票，能否這樣搭乘及如何出站，以台灣高鐵和站務人員的說明為準。</p>
-  </details>
+  <p class="helpLink"><button type="button" id="showTerms" aria-haspopup="dialog">使用說明與聲明</button>__FEEDBACK__</p>
   <details id="sourceHelp">
-   <summary>資料來源與授權</summary>
-   <p>交通部運輸資料流通服務平臺（TDX），__YEAR__ 年，高鐵每日時刻表與對號座剩餘座位狀態（起訖區間 OD），API v2。票價及乘車資訊參考台灣高鐵。</p>
+   <summary>__BADGE__<span>資料來源：交通部運輸資料流通服務平臺（TDX）、台灣高鐵</span></summary>
+   <p>資料介接「交通部TDX平臺」。</p>
+   <p>交通部運輸資料流通服務平臺（TDX），__YEAR__ 年，高鐵每日時刻表、自由座車廂，以及對號座剩餘座位狀態（各相鄰車站區間 Leg，無法取得時改用起訖站區間 OD），API v2。票價依台灣高鐵公告的票價表整理。__FRESH__</p>
    <p>適用<a href="https://data.gov.tw/license/" target="_blank" rel="noopener noreferrer">政府資料開放授權條款第 1 版</a>的開放資料依該條款釋出，使用者遵守各項規定後即可利用。本站自行整理及試算，不代表交通部或台灣高鐵。實際可購票數與價格請至高鐵官網確認。</p>
+   <p>網站版本 3.21.1</p>
   </details>
-  <div class="source"><span>資料來源　交通部 TDX、台灣高鐵</span><small id="edition">2.9.0</small></div>
   __CONTACT__
  </footer>
-</main>
-<dialog class="sheet" id="newsSheet" aria-labelledby="newsTitle">
- <div class="sheetTop"><h2 id="newsTitle">網站公告</h2><button type="button" id="closeNews" aria-label="關閉網站公告"><svg aria-hidden="true"><use href="#dismiss"/></svg></button></div>
- <div class="sheetBody" tabindex="0">
-  <section class="bulletin" aria-labelledby="newsLabel">
-   <h3 id="newsLabel">最新公告</h3>
-   <div id="bulletins" aria-live="polite">讀取公告中…</div>
-  </section>
-  <section class="guide"><h3>基本使用說明</h3>
-   <ol>
-    <li><strong>查詢班次</strong><p>選擇起訖站、日期、出發或抵達時段及人數，按「查詢班次」。</p></li>
-    <li><strong>查看換座方案</strong><p>點開車次，比較每段的座種、換座站與估價。分段搭乘同一班車，不用換車。</p></li>
-    <li><strong>到高鐵官網逐段確認</strong><p>票況非即時，人數只用來估價。分段購票可能只買到部分區間，無法保證張數或連座。自由座當日購買，可能需要站立，請留意現場管制。</p></li>
-   </ol>
-  </section>
-  <section class="guide">
-   <h3>試算與隱私</h3>
-   <p>試算只供比較路線及估價，能否買到票以高鐵官網為準。本站不代訂車票或收款。</p>
-   <p>本站不要求登入，也不蒐集姓名、電話或信箱。你的查詢條件只留在裝置上。網站放在 GitHub，它可能依自己的政策記錄連線紀錄，例如 IP 位址。</p>
-  </section>
  </div>
- <div class="sheetBottom"><button class="sheetAction" type="button" id="readNews" autofocus>我知道了</button></div>
+</main>
+<dialog class="sheet" id="gate" aria-labelledby="gateTitle">
+ <div class="sheetTop"><h2 id="gateTitle" tabindex="-1" autofocus>使用前請先閱讀</h2></div>
+ <div class="sheetBody" id="gateBody" tabindex="0">
+  <section id="howTo" hidden><h3>拼座是什麼？</h3><p>免費、非官方的台灣高鐵座位搭配試算工具，由個人製作，不賣票。</p><h3>什麼時候用得到？</h3><p>高鐵沒位子時，比較同一班車的不同座位搭配，找站得比較少的搭法。</p><h3>有什麼限制？</h3><p>票況不是即時的，自由座不保證有座位。購票前請以高鐵官網為準。</p><h3>怎麼使用</h3><p>選好車站、日期、時段和人數，按「拼座」。點開車次，可以切換不同建議，比較座位、換座站和估價。</p><p>換座是在同一班車上換位子，不用換車。買票請自行前往高鐵的購票管道。</p></section>
+  <ol>
+   <li><strong>這不是官方網站</strong><p>拼座是個人製作的免費工具，與台灣高鐵、交通部無關，也沒有合作關係。</p></li>
+   <li><strong>座位和票價僅供參考</strong><p>資料不是即時的，可能已經變動或有誤，一律以台灣高鐵公告為準。票價以成人全票估算。</p></li>
+   <li><strong>付款前，請確認每一段都有票</strong><p>只買到其中一段，就無法完成整趟行程，也可能產生退票手續費。</p></li>
+   <li><strong>分段搭乘以高鐵的說明為準</strong><p>高鐵旅客運送契約沒有提到分段購票。請保留所有車票，出站時如果閘門過不去，請走人工通道，向站務人員出示全部車票。</p></li>
+   <li><strong>自由座不保證有座位</strong><p>只限當日購買，可能需要站立，尖峰時段也可能管制進站。</p></li>
+   <li><strong>本站不賣票，也不會向你要資料</strong><p>不代訂、不收款。如果有網站自稱拼座，並要求你輸入信用卡、身分證字號或密碼，請立刻離開。</p></li>
+   <li><strong>隱私</strong><p>不用登入，也不蒐集姓名、電話或信箱。查詢條件和「今天已確認聲明」的紀錄只留在你的瀏覽器裡。按「分享給朋友」時，連結會包含查詢條件。網站放在 GitHub，它可能記錄連線紀錄，例如 IP 位址。__RELAY_NOTE____STATS__</p></li>
+   <li><strong>是否購票由你自行決定</strong><p>本站盡力維持資料正確，但無法保證。請自行查證後再購票。</p></li>
+  </ol>
+ </div>
+ <div class="sheetBottom"><button class="sheetAction" type="button" id="agree">我已閱讀並了解</button></div>
 </dialog>
 
 <script>'use strict';
 (()=>{
-const OFFLINE=false, POLL_MS=600000;
+const POLL_MS=600000;
 // domain/stations
-const SN='南港 台北 板橋 桃園 新竹 苗栗 台中 彰化 雲林 嘉義 台南 左營'.split(' '),ABC='0123456789AB',nameOf=x=>SN[ABC.indexOf(x)],codes='OO LO OL LL XO OX XL LX XX'.split(' '),cab=['標準座','商務座'],statusName={O:'快照有座',L:'座位有限',X:'已無座位','?':'缺資料','-':'未發售'};
+const SN='南港 台北 板橋 桃園 新竹 苗栗 台中 彰化 雲林 嘉義 台南 左營'.split(' '),ABC='0123456789AB',nameOf=x=>SN[ABC.indexOf(x)],codes='OO LO OL LL XO OX XL LX XX'.split(' '),cab=['標準座','商務座'],statusName={O:'',L:'快賣完',X:'已無座位','?':'缺資料','-':'未發售'};
 const F=[[0,0,0,500,700,920,1330,1510,1660,1880,2290,2500],[40,0,0,440,640,850,1250,1430,1600,1820,2230,2440],[70,40,0,400,590,800,1210,1390,1550,1780,2180,2390],[200,160,130,0,400,620,1010,1210,1370,1580,1990,2200],[330,290,260,130,0,410,820,1010,1160,1390,1790,2000],[480,430,400,280,140,0,610,790,950,1160,1580,1790],[750,700,670,540,410,270,0,400,550,770,1180,1390],[870,820,790,670,540,390,130,0,370,580,1000,1210],[970,930,900,780,640,500,230,110,0,430,830,1040],[1120,1080,1050,920,790,640,380,250,150,0,620,820],[1390,1350,1320,1190,1060,920,650,530,420,280,0,410],[1530,1490,1460,1330,1200,1060,790,670,560,410,140,0]];
 function price(a,b,c){const x=ABC.indexOf(a),y=ABC.indexOf(b),l=Math.min(x,y),h=Math.max(x,y);return c?F[l][h]:F[h][l]}
 const pad=x=>String(x).padStart(2,'0'),money=v=>'NT$ '+v.toLocaleString('en-US'),hm=t=>pad(Math.floor(t/60)%24)+':'+pad(t%60),when=t=>(t>=1440?'次日 ':'')+hm(t),minutes=s=>+s.slice(0,2)*60+Number(s.slice(3,5)),span=t=>(t>=60?Math.floor(t/60)+' 小時 ':'')+(t%60?t%60+' 分':'');
@@ -688,7 +730,7 @@ function snapshot(data,day){
    validate(train.t[0][0]<1440&&od&&typeof od==='object');
    for(let i=0;i<p.length-1;i++)for(let j=i+1;j<p.length;j++){
      const key=p[i]+p[j];
-     validate(typeof od[key]==='string'&&/^[OLX]{2}$/.test(od[key]));
+     validate(typeof od[key]==='string'&&/^[OLX?]{2}$/.test(od[key]));
      train.od[key]=od[key]; count++;
    }
    validate(Object.keys(od).length===p.length*(p.length-1)/2);
@@ -697,7 +739,7 @@ function snapshot(data,day){
  });
  validate(data.count===count&&count<10000);
  const srcMs=data.srcMs;
- return {date:day,srcMs,stamp:taiwan(srcMs).replaceAll('-','/'),count,trains};
+ return {date:day,srcMs,stamp:taiwan(srcMs).replaceAll('-','/'),count,trains,alert:['warn','stop'].includes(data.alert)?data.alert:''};
 }
 
 // domain/time-window
@@ -739,75 +781,10 @@ function validWindow(nowMs, day, lo, hi) {
 }
 
 // domain/planner
-
-const engine=(()=>{
+// 每班車列舉最多 3 張票（換座 2 次）的組合。
+// 相鄰兩段不用同一種座位：區間票況取途中最差的一段，同座種拆開買不會多出座位。
+const MAX_LEGS=3,MAX_OPTIONS=4,WORTH=50; // 站得比較久的方案，每人至少省 50 元才列出
 function cmp(a,b){for(let j=0;j<a.length;j++)if(a[j]!==b[j])return a[j]<b[j]?-1:1;return 0}
-function tags(p){return p.mins===0?'reserved':!p.r?'onlyF':p.remote?'counter':'startF'}
-function score(p,mode='best'){let money=p.total===null||mode==='fareUnknown'?Infinity:p.total
- return [p.mins, +p.l, ...(mode==='cheap'?[money,p.k]:[p.k,money]),p.sig]}
-function solve(t,qty=1){
- const n=t.stops.length-1,F=Array.from({length:n+1},()=>new Map());
- function add(p){
-    let key=[p.l,p.r,p.lastF,!!p.mins,p.remote,p.b,p.total===null,p.k>1].join('.')
-    let m=F[p.i]
-    for(let pref of ['best','cheap','fareUnknown']){
-       let old=m.get(key+pref)
-       if(!old||cmp(score(p,pref),score(old,pref))<0)m.set(key+pref,p)
-    }
- }
- add({i:0,l:false,k:0,r:false,b:false,remote:false,lastF:false,total:0,mins:0,sig:''});
- for(let i=0;i<n;i++){
-   const edges=t.edges.filter(e=>e.i===i&&e.j>i&&e.j<=n&&e.valid!==false)
-   for(let p of new Set(F[i].values()))for(let e of edges){
-      let f=e.cls==='F'
-      if(f?(!t.free||p.lastF||t.arr[e.j]<=t.dep[i]):(e.status!=='O'&&e.status!=='L'))continue
-      let total=p.total===null||e.price==null?null:p.total+qty*e.price
-      add({i:e.j,l:p.l||(!f&&e.status==='L'),k:p.k+1,r:p.r||!f,b:p.b||e.cls==='B',remote:p.remote||(f&&i!==0),lastF:f,total,mins:p.mins+(f?t.arr[e.j]-t.dep[i]:0),sig:p.sig+e.cls+String(e.j).padStart(2,'0')+'/'})
-   }
- }
- let all=[...new Set(F[n].values())]
- let out={}
- for(let p of all){
-    let c=tags(p)
-    for(let pref of ['best','cheap']){
-      for(let v of ['all',p.b?'incBusiness':'economy',p.k===1?'direct':'split']){
-         let key=c+'_'+pref+'_'+v, s=score(p,pref)
-         if(!out[key]||cmp(s,out[key])<0)out[key]=s
-      }
-    }
- }
- return out
-}
-function timeFilter(t,q){let i=t.stops.indexOf(q.from),j=t.stops.indexOf(q.to)
- if(i<0||j<=i||t.day!==q.day||t.dep[i]<(q.minNow??0))return null
- // Stop times are elapsed minutes from the start of the operating day.
- // Only an explicitly overnight end time belongs to the following day.
- const time=q.when==='arr'?t.arr[j]:t.dep[i]
- const lo=q.lo??0,hi=q.hi??1439
- if(!Number.isInteger(lo)||!Number.isInteger(hi)||lo<0||lo>=1440||hi<0||hi>=1440)return null
- if(hi<lo&&(lo<1200||hi>180))return null
- if(time<lo||time>(hi<lo?hi+1440:hi))return null
- let cut={...t,stops:t.stops.slice(i,j+1),arr:t.arr.slice(i,j+1),dep:t.dep.slice(i,j+1),edges:t.edges.filter(e=>e.i>=i&&e.j<=j).map(e=>({...e,i:e.i-i,j:e.j-i}))}
- return {time,plan:solve(cut,q.qty),no:t.no}
-}
-function results(trains,q,category='all'){
- const groups=category==='all'?['reserved','startF','counter']:[category]
- let ranked=[]
- for(let t of trains){
-   let x=timeFilter(t,q)
-   if(!x)continue
-   for(let group of groups){
-     const s=x.plan[group+'_best_all']
-     if(!s)continue
-     const rank=[x.time,+(s[0]>0),...s.slice(0,4),x.no]
-     if(!x.rank||cmp(rank,x.rank)<0){x.rank=rank;x.group=group}
-   }
-   if(x.rank)ranked.push(x)
- }
- return ranked.sort((a,b)=>cmp(a.rank,b.rank))
-}
-return {solve,results,cmp,timeFilter}
-})();
 function normalize(data){
   return data.trains.map(r=>{
    const stops=[...r.p], edges=[];
@@ -825,34 +802,82 @@ function normalize(data){
    return {day:data.date,no:r.n,stops,dep,arr,free,edges};
   })
 }
-function decode(t,q,sc){
- const start=t.stops.indexOf(q.from),legs=[];let i=start;
- for(const el of sc[4].split('/').filter(Boolean)){
-   const j=start+Number(el.slice(1)),c=cls.indexOf(el[0]);
-   const e=t.edges.find(k=>k.i===i&&k.j===j&&k.cls===el[0]);
-   legs.push({from:t.stops[i],to:t.stops[j],c,dep:t.dep[i],arr:t.arr[j],price:e.price,z:e.status});
-   i=j
+// 這班車是否在查詢的時段內。停站時間是營運日起算的分鐘數，只有明確跨午夜的結束時間才算次日。
+function inWindow(t,q){
+ const i=t.stops.indexOf(q.from),j=t.stops.indexOf(q.to);
+ if(i<0||j<=i||t.day!==q.day||t.dep[i]<(q.minNow??0))return null;
+ const time=q.when==='arr'?t.arr[j]:t.dep[i],lo=q.lo??0,hi=q.hi??1439;
+ if(!Number.isInteger(lo)||!Number.isInteger(hi)||lo<0||lo>=1440||hi<0||hi>=1440)return null;
+ if(hi<lo&&(lo<1200||hi>180))return null;
+ if(time<lo||time>(hi<lo?hi+1440:hi))return null;
+ return {i,j,time};
+}
+function allPlans(t,i0,n,qty){
+ const from=new Map(),out=[];
+ for(const e of t.edges){
+  if(e.i<i0||e.j>n)continue;
+  // 自由座不看票況；對號座要有座（O）或座位有限（L）才能買
+  if(e.cls==='F'?t.arr[e.j]<=t.dep[e.i]:(e.status!=='O'&&e.status!=='L'))continue;
+  if(!from.has(e.i))from.set(e.i,[]);
+  from.get(e.i).push(e);
  }
- return {legs,mins:sc[0],limited:!!sc[1],changes:sc[2]-1,total:sc[3],sig:sc[4],remote:legs.some((l,i)=>l.c===2&&i>0)};
+ (function walk(i,legs){
+  if(i===n){
+   const mins=legs.reduce((m,e)=>m+(e.cls==='F'?t.arr[e.j]-t.dep[e.i]:0),0);
+   out.push({
+    legs:legs.map(e=>({from:t.stops[e.i],to:t.stops[e.j],c:cls.indexOf(e.cls),dep:t.dep[e.i],arr:t.arr[e.j],price:e.price,z:e.status})),
+    mins,limited:legs.some(e=>e.status==='L'),changes:legs.length-1,
+    total:qty*legs.reduce((m,e)=>m+e.price,0),
+    sig:legs.map(e=>e.cls+String(e.j-i0).padStart(2,'0')).join('/'),
+    remote:legs.some((e,k)=>e.cls==='F'&&k>0)
+   });
+   return;
+  }
+  for(const e of from.get(i)||[]){
+   if(legs.length&&legs.at(-1).cls===e.cls)continue;
+   if(legs.length===MAX_LEGS-1&&e.j!==n)continue;
+   walk(e.j,[...legs,e]);
+  }
+ })(i0,[]);
+ return out;
+}
+// 首選只從確定買得到的組合裡挑：站最少，其次換座最少，再來最便宜（座位有限仍算買得到）。
+// 中途才換自由座的組合（remote）那張票不能用 App 或售票機買，只列為其他方案並加註。
+// 其他方案：站更少但要洽窗口的，以及站比較久但更便宜的，最後保留全程自由座。
+function choose(all,qty){
+ const order=p=>[p.mins,p.legs.length,p.total,+p.limited,p.sig];
+ const by=(a,b)=>cmp(order(a),order(b));
+ const first=all.filter(p=>!p.remote).sort(by)[0];
+ if(!first)return [];
+ const allFree=p=>p.legs.length===1&&p.legs[0].c===2;
+ // 站更少：先留站最少的，再留明顯更便宜的
+ const less=[];let cap=Infinity;
+ for(const p of all.filter(p=>p.remote&&p.mins<first.mins).sort(by))if(!less.length||cap-p.total>=WORTH*qty){less.push(p);cap=p.total}
+ if(less.length>2)less.splice(1,less.length-2);
+ // 站比較久但更便宜。幾乎全程都站的組合不如直接買全程自由座，不列出
+ const whole=all.find(allFree)?.mins;
+ const rest=all.filter(p=>p!==first&&p.mins>=first.mins&&(allFree(p)||!whole||p.mins<whole*.75))
+  .sort((a,b)=>cmp([a.mins,a.total,a.legs.length,a.sig],[b.mins,b.total,b.legs.length,b.sig]));
+ const more=[];let floor=first.total,last=first.total;
+ for(const p of rest)if(p.total<floor){floor=p.total;if(last-p.total>=WORTH*qty||allFree(p)){more.push(p);last=p.total}}
+ while(more.length>MAX_OPTIONS-1-less.length)more.splice(more.length>1?more.length-2:0,1);
+ return [first,...less,...more];
 }
 function findPlans(all,q){
- const report=[], pure=[],none=[],matches=[];
+ const report=[],unsure=[],pure=[],none=[],matches=[];
  for(const t of all){
-   const item=engine.timeFilter(t,q);
-   if(!item)continue;
-   const time0=item.time;
+   const w=inWindow(t,q);
+   if(!w)continue;
    matches.push(t.no);
-   const d=Object.entries(item.plan).filter(([k])=>k.includes('_best_')).map(([,v])=>v);
-   for(const [k,v] of Object.entries(item.plan))if(k.includes('_cheap_'))d.push([v[0],v[1],v[3],v[2],v[4]]);
-   const options=[...new Map(d.map(v=>[v[4],v])).values()].sort(engine.cmp).map(sc=>decode(t,q,sc));
-   const pack={no:t.no,dep:t.dep[t.stops.indexOf(q.from)],arr:t.arr[t.stops.indexOf(q.to)],options,time:time0};
+   // ? 代表缺資料，和「已無座位」分開；缺資料的區間不會拿來排座位
+   const unknown=t.edges.some(e=>e.status==='?'&&e.i>=w.i&&e.j<=w.j);
+   const options=choose(allPlans(t,w.i,w.j,q.qty),q.qty);
+   const pack={no:t.no,unknown,dep:t.dep[w.i],arr:t.arr[w.j],options,time:w.time,rank:[w.time,t.no]};
    if(!options.length){none.push(pack);continue}
-   const best=options[0];
-   pack.rank=[time0,+(best.mins>0),best.mins,+best.limited,best.changes,best.total,t.no];
-   if(best.legs.every(x=>x.c===2))pure.push(pack);else report.push(pack)
+   if(options[0].legs.every(x=>x.c===2))(unknown?unsure:pure).push(pack);else report.push(pack);
  }
- let by=(a,b)=>engine.cmp(a.rank,b.rank);
- return {report:report.sort(by),pure:pure.sort(by),none,matches}
+ const by=(a,b)=>cmp(a.rank,b.rank);
+ return {report:report.sort(by),unsure:unsure.sort(by),pure:pure.sort(by),none,matches};
 }
 
 
@@ -861,6 +886,7 @@ function findPlans(all,q){
 const $=id=>document.getElementById(id);
 const icon=name=>'<svg aria-hidden="true"><use href="#'+name+'"/></svg>';
 const selected=new Map(),opened=new Set();
+let menuNo=null;
 let q,showing,list=[];
 const field=(key,v)=>$(key).value=String(v);
 const dayTitle=d=>d.slice(5).replace('-','/')+'（'+'日一二三四五六'[new Date(d+'T00:00:00Z').getUTCDay()]+'）';
@@ -871,13 +897,12 @@ function announce(t,kind='ok'){
  if(t&&kind==='ok'){void n.offsetWidth;n.classList.add('live')}
 }
 function resetButton(){
- $('queryButton').innerHTML=icon('find')+'查詢班次';
+ $('queryButton').innerHTML=icon('find')+'拼座';
 }
 function showError(t,booking=false){
  const alert=$('error');
  if(alert.textContent!==t){
   alert.textContent=t;
-  if(t&&booking)$('bookingHelp').open=true;
  }
  alert.hidden=!t;
 }
@@ -886,9 +911,19 @@ function minuteOf(id){
  const s=$(id).value;
  return /^([01]\d|2[0-3]):[0-5]\d$/.test(s)?minutes(s):NaN;
 }
+// 每天的首末班時間由 TDX 班表算出：日期=最早開車-最晚起站開車-最晚開車-最晚抵達（分鐘，跨午夜會超過 1440）
+const spans=new Map((document.body.dataset.span||'').split(',').map(x=>/^(\d{4}-\d\d-\d\d)=(\d+)-(\d+)-(\d+)-(\d+)$/.exec(x)).filter(Boolean).map(m=>[m[1],m.slice(2).map(Number)]));
+function spanOf(day){
+ const [first,lastStart,lastDep,end]=spans.get(day)||[];
+ // 沒有資料或時間不合理時，用 05:00 到 23:59，不限制用戶
+ if(!(first<=600&&lastStart>=1200&&lastDep>=lastStart&&end>=lastDep))return {first:300,lastStart:1439,lastDep:1439,late:0};
+ return {first:first-first%15,lastStart,lastDep,late:end>=1440?Math.min(180,Math.ceil((end-1440)/15)*15||15):0};
+}
+const firstChoice=(now,day)=>Math.max(windowAt(now,day).min,spanOf(day).first);
+const running=(now,day)=>{const w=windowAt(now,day);return w.valid&&w.min<=spanOf(day).lastDep};
 function fillTimes(now,reset=false,changed=''){
  const day=$('day').value;
- const {min,valid}=windowAt(now,day);
+ const {valid}=windowAt(now,day),min=firstChoice(now,day),late=spanOf(day).late;
  if(!valid)return;
  let lo=reset?540:minuteOf('lo'),hi=reset?660:minuteOf('hi');
  const menu=timeChoices(min);
@@ -903,9 +938,10 @@ function fillTimes(now,reset=false,changed=''){
   $('lo').innerHTML=menu.map(m=>choice(hm(m),hm(m))).join('');
   field('lo',hm(lo));
  }
- const cross=lo>=1200;
+ // 當天有跨午夜的車，才能選到次日
+ const cross=lo>=1200&&late>0;
  const ends=menu.filter(m=>m>=lo);
- if(cross)ends.push(...timeChoices(0).filter(m=>m<=180));
+ if(cross)ends.push(...timeChoices(0).filter(m=>m<=late));
  if(!ends.includes(hi)||changed==='lo'&&hi===lo){
   const goal=Math.min(1439,lo+120);
   hi=ends.find(m=>m>=goal)??1439;
@@ -914,18 +950,23 @@ function fillTimes(now,reset=false,changed=''){
  field('hi',hm(hi));
  $('timeRange').classList[hi<lo?'add':'remove']('overnightRange');
 }
+// 今天的末班車都從起站開走了，就先幫用戶選隔天。今天仍然可以自己選
+function startDay(now){
+ const [day,next]=eligible;
+ return day&&next&&windowAt(now,day).min>spanOf(day).lastStart?next:day||'';
+}
 function syncClock(reset=false){
  const now=Date.now(),minute=Math.ceil(now/60000);
  if(!reset&&minute===lastTick)return;
  lastTick=minute;
- eligible=dates.filter(d=>windowAt(now,d).valid);
+ eligible=dates.filter(d=>running(now,d));
  const key=eligible.join(',');
  const oldDay=$('day').value;
  const datesChanged=reset||lastDates!==key;
  if(datesChanged){
   lastDates=key;
   $('day').innerHTML=eligible.length?eligible.map(d=>choice(d,dayTitle(d))).join(''):choice('','暫無資料');
-  field('day',!reset&&eligible.includes(oldDay)?oldDay:(eligible[0]||''));
+  field('day',!reset&&eligible.includes(oldDay)?oldDay:startDay(now));
  }
  const empty=!eligible.length;
  if(datesChanged)for(const id of ['from','swapRoute','to','qty','mode','day','lo','hi','queryButton'])$(id).disabled=empty;
@@ -934,7 +975,7 @@ function syncClock(reset=false){
   invalidate();resetButton();announce('');sourceNote('');
   $('results').hidden=true;$('results').replaceChildren();
   for(const id of ['lo','hi'])$(id).innerHTML=choice('','—');
-  const reason=OFFLINE?'離線資料已過期。':historyDefault?'目前沒有可供歷史試算的搭乘日期。':'目前沒有可查詢的日期，請稍後重新整理。';
+  const reason='目前沒有可查詢的日期，請稍後重新整理。';
   showError(reason+'無法判斷是否售完，請至高鐵官網查詢。',true);return;
  }
  if(datesChanged&&!oldDay)showError('');
@@ -950,12 +991,15 @@ function syncClock(reset=false){
  }
 }
 function formChanged(e){
+ shared=null;
+ // 條件改了就拿掉網址裡的舊條件，重新整理時才不會跳回去
+ if(LINK.test(location.hash))try{history.replaceState(null,'',location.pathname+location.search)}catch{/* 不影響查詢 */}
  invalidate();showError('');resetButton();
  $('results').hidden=true;$('results').replaceChildren();
  if(!eligible.length){syncClock(true);return}
  const id=e?.target?.id;
  if(id==='day'||id==='lo'||id==='hi')fillTimes(Date.now(),false,id);
- announce('條件已變更，請按「查詢班次」更新結果。','dirty');
+ announce('條件已變更，請再按一次「拼座」。','dirty');
 }
 function getForm(){
  const from=$('from').value,to=$('to').value,day=$('day').value,lo=minuteOf('lo'),hi=minuteOf('hi');
@@ -969,32 +1013,36 @@ function getForm(){
 
 // Offline files never contact the server. Only the server can mark a live source.
 let generation=0,controller=null,etag=null,polling=false;
-const edition=$('edition').textContent;
-const historyDefault=OFFLINE||document.body.dataset.historical==='1';
-let waiting=null,lastGood=null,estimateOnly=historyDefault;
+let waiting=null,lastGood=null,estimateOnly=false;
 let retryAt=0,failures=0,nextPoll=0,failedUpdate=false;
-function sourceNote(text){
+function sourceNote(lead,rest=''){
  const n=$('sourceNote');
- n.hidden=!text;
- if(n.textContent!==text)n.textContent=text;
+ n.hidden=!lead;
+ if(n.textContent===lead+rest)return;
+ const b=document.createElement('strong');b.textContent=lead;
+ n.replaceChildren(b,rest);
+}
+// 用「多久以前」表示，超過一小時只說整數，不把資料說得比實際新
+function ago(ms){
+ const m=Math.max(0,Math.floor(ms/60000));
+ return m<1?'剛更新的票況':m<60?m+' 分鐘前的票況':m<1440?'超過 '+Math.floor(m/60)+' 小時前的票況':'超過 '+Math.floor(m/1440)+' 天前的票況';
 }
 function labelSource(){
  const now=Date.now(),age=now-showing.srcMs;
  const isToday=showing.date===taiwan(now).slice(0,10);
- const stale=age>(isToday?100*60000:15*3600000)||age< -300000;
+ // 資料太舊時只在提示加一句「可能差很多」，座位狀態照常顯示
+ const stale=age>(isToday?150*60000:15*3600000)||age< -300000;
  const historical=lastGood.historical;
  const before=estimateOnly;
  estimateOnly=historical||stale||failedUpdate;
- const label=historical?'歷史試算':failedUpdate?'暫未更新':stale?'資料較舊':'共用票況';
- $('edition').textContent=OFFLINE?edition:label;
- sourceNote(estimateOnly?label+' · 資料時間 '+showing.stamp+'（台灣時間）。僅供試算，請至高鐵官網確認票況。':'TDX 快照 '+showing.stamp+'（台灣時間）。票況可能已變動，無法確認可售張數或連座。');
+ sourceNote(ago(age),isToday&&showing.alert==='warn'?'，高鐵營運異常，請先看高鐵公告':estimateOnly?'，可能差很多':'');
  return before!==estimateOnly;
 }
 function invalidate(){
  $('resultAlert').textContent='';
  generation++; controller?.abort(); controller=null;
- q=null; waiting=null; list=[]; etag=null; $('edition').textContent=edition; $('queryInfo').textContent='';
- sourceNote(historyDefault?'歷史試算 · 可比較路線及估價，無法確認目前票況。':'');
+ q=null; waiting=null; list=[]; etag=null; $('queryInfo').textContent='';
+ sourceNote('');
 }
 function retryDelay(raw){
  if(!raw)return 0;
@@ -1002,7 +1050,56 @@ function retryDelay(raw){
  const stamp=Date.parse(raw);
  return Number.isFinite(stamp)?Math.max(0,stamp-Date.now()):0;
 }
-async function loadDate(day,signal,tag){
+// 即時票況：網站上的固定資料不夠新時，才透過中間人向 TDX 要那一天的最新座位
+const latest=new Map(),RELAY=document.body.dataset.relay||'';
+const WAIT=4000; // 從按下「拼座」起最多等這麼久，等不到最新票況就先顯示手上的
+let relayRest=0,relaySlow=0;
+// TDX 今天的資料每 10 分鐘更新，明天以後只在 10、16、22 點更新
+function outdated(day,srcMs){
+ const now=Date.now(),today=taiwan(now).slice(0,10);
+ if(day===today)return now-srcMs>11*60000;
+ const mid=Date.parse(today+'T00:00:00+08:00');
+ return srcMs<[22,16,10,-2].map(h=>mid+h*3600000).find(x=>x+600000<=now);
+}
+async function askRelay(day,signal,ms){
+ let slow=false;
+ const ctrl=new AbortController(),stop=()=>ctrl.abort(),timer=setTimeout(()=>{slow=true;stop()},ms);
+ signal.addEventListener('abort',stop);
+ try{
+  const res=await fetch(RELAY+'?day='+encodeURIComponent(day),{signal:ctrl.signal,credentials:'omit',referrerPolicy:'no-referrer'});
+  const d=await res.json();
+  validate(res.ok&&d.date===day&&Number.isSafeInteger(d.src)&&d.src>1.7e12&&d.src<Date.now()+300000&&d.t&&typeof d.t==='object');
+  const rows=Object.entries(d.t);
+  validate(rows.length>0&&rows.length<=1000);
+  for(const [n,r] of rows)validate(/^\d{4}$/.test(n)&&Array.isArray(r)&&/^[0-9AB]{2,12}$/.test(r[0])&&[r[1],r[2]].every(x=>/^[OLX]+$/.test(x)&&x.length===r[0].length-1));
+  latest.set(day,{srcMs:d.src,rows:new Map(rows)});relaySlow=0;
+ }catch{
+  // 中間人故障、額度用完，或連續兩次太慢：直接用網站上的資料，兩分鐘內不再試
+  // 只慢一次時，中間人通常已經把票況準備好，用戶再查一次就會很快拿到
+  if(signal.aborted)return;
+  if(slow&&++relaySlow<2)return;
+  relaySlow=0;relayRest=Date.now()+120000;
+ }finally{clearTimeout(timer);signal.removeEventListener('abort',stop)}
+}
+// 班次和時刻仍用網站上的，只換掉座位。沒有座位資料的區間標成缺資料（?）
+function withLatest(data){
+ const got=latest.get(data.date);
+ if(!got||got.srcMs<=data.srcMs)return data;
+ const isToday=data.date===taiwan(Date.now()).slice(0,10);
+ if(!isToday&&data.trains.filter(t=>got.rows.has(t.n)).length<data.trains.length/2)return data;
+ const worse=(a,b)=>'OLX'.indexOf(a)>'OLX'.indexOf(b)?a:b;
+ const trains=data.trains.map(t=>{
+  const [p,std,biz]=got.rows.get(t.n)||['','',''],od={};
+  for(const key of Object.keys(t.od)){
+   const i=p.indexOf(key[0]),j=p.indexOf(key[1]);
+   od[key]=i<0||j<=i?'??':[std,biz].map(s=>[...s.slice(i,j)].reduce(worse)).join('');
+  }
+  return {...t,od};
+ });
+ return {...data,srcMs:got.srcMs,stamp:taiwan(got.srcMs).replaceAll('-','/'),trains};
+}
+async function loadDate(day,signal,background=false){
+ const start=Date.now();
  const res=await fetch('data/'+encodeURIComponent(day)+'.json',{
   signal,cache:'no-cache',credentials:'same-origin',redirect:'error'
  });
@@ -1013,7 +1110,10 @@ async function loadDate(day,signal,tag){
   if(res.status===429&&!error.retry)error.retry=POLL_MS;
   throw error;
  }
- return {data:snapshot(await res.json(),day),historical:false};
+ const data=snapshot(await res.json(),day);
+ // 只有用戶按下「拼座」時才去要，放著不動的網頁不會消耗額度
+ if(RELAY&&!background&&Date.now()>=relayRest&&outdated(day,Math.max(data.srcMs,latest.get(day)?.srcMs||0)))await askRelay(day,signal,Math.max(1000,WAIT-(Date.now()-start)));
+ return {data:withLatest(data),historical:false};
 }
 function delayPoll(error){
  failures=Math.min(failures+1,5);
@@ -1036,30 +1136,173 @@ function updateView(result,query,background=false,fromCache=false){
  if(same){if(labelSource())render();return}
  if(!background||!q)opened.clear();
  selected.clear();waiting=null;showError('');
- q=query;showing=result.data;labelSource();
+ q=query;showing=result.data;labelSource();showAge();
+ setShare();notes.clear();
  render();$('results').hidden=false;
- if(!background)$('resultAlert').textContent='查詢完成，結果已列在查詢表單下方。';
+ if(!background)$('resultAlert').textContent='拼座完成，建議已列在表單下方。';
  if(background)announce('資料已更新，請重新確認座位搭配與估價。');
 }
+// 使用聲明：每個瀏覽器每天（台灣日期）確認一次。紀錄只存在使用者的瀏覽器裡。
+// 只計算次數：打開網站、完成查詢。不傳送路線、日期或任何查詢條件
+function count(name,event){
+ const url=document.body.dataset.count;
+ if(url)new Image().src=url+'?p='+name+(event?'&e=1':'')+'&rnd='+Math.random().toString(36).slice(2);
+}
+const gateKeeper=(()=>{
+ const gate=$('gate'),KEY='pinzo.terms',modal=typeof gate.showModal==='function';
+ // 聲明文字一改，指紋就不同，所有人都要重新確認
+ const terms=(()=>{let h=5381;for(const c of gate.querySelector('ol').textContent.replace(/\s+/g,''))h=(h*33^c.codePointAt(0))>>>0;return h.toString(36)})();
+ const today=()=>taiwan(Date.now()).slice(0,10);
+ const stamp=()=>today()+'|'+terms;
+ let memory='',shown=false,review=false;
+ // 只有內容和「今天＋目前版本」完全相同才算確認過，其他一律重新詢問
+ function valid(){
+  if(memory===stamp())return true;
+  try{return window.localStorage.getItem(KEY)===stamp()}catch{return false}
+ }
+ // review：今天已確認過，從頁尾打開來看，多顯示使用說明，也可以直接關閉
+ function open(){
+  if(shown)return;
+  shown=true;review=valid();
+  $('howTo').hidden=!review;
+  $('gateTitle').textContent=review?'使用說明與聲明':'使用前請先閱讀';
+  $('agree').textContent=review?'關閉':'我已閱讀並了解';
+  if(modal)gate.showModal();
+  else{gate.setAttribute('open','');gate.classList.add('inlineGuide');$('app').hidden=true}
+  $('gateBody').scrollTop=0;$('gateTitle').focus({preventScroll:true});
+ }
+ function hide(){
+  if(!shown)return;
+  shown=false;
+  if(modal)gate.close();else{gate.removeAttribute('open');$('app').hidden=false}
+ }
+ function check(){if(valid())return true;open();return false}
+ $('agree').onclick=()=>{
+  if(review){hide();$('showTerms').focus({preventScroll:true});check();return}
+  memory=stamp();
+  try{window.localStorage.setItem(KEY,memory)}catch{/* 無法儲存時，只在這個頁面有效 */}
+  hide();document.activeElement?.blur?.();runShared();
+ };
+ // 按 Esc 或返回鍵不能略過聲明
+ gate.addEventListener('cancel',e=>{e.preventDefault();if(review){hide();check()}});
+ gate.addEventListener('close',()=>{if(shown){shown=false;open()}});
+ $('showTerms').onclick=open;
+ return {check,start(){
+  check();
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
+  window.addEventListener('pageshow',e=>{if(e.persisted)check()});
+  // 另一個分頁確認後，這個分頁也一起關閉視窗
+  window.addEventListener('storage',e=>{if((e.key===KEY||e.key===null)&&!review&&valid()){hide();runShared()}});
+ }};
+})();
+// 分享某一班車：條件放在網址 # 後面，瀏覽器不會把這一段傳給伺服器
+// 格式：#起站迄站-日期-出發或抵達-開始-結束-人數-車次-座位搭配，例如 #0B-2026-12-31-dep-1800-2000-2-0849-F03S11
+const LINK=/^#([0-9AB])([0-9AB])-(20\d\d-\d\d-\d\d)-(dep|arr)-((?:[01]\d|2[0-3])[0-5]\d)-((?:[01]\d|2[0-3])[0-5]\d)-([1-9]|10)-(\d{4})-((?:[SBF]\d\d){1,3})$/;
+const seatCode=p=>p.sig.replaceAll('/',''),notes=new Map();
+let shared=null,shareTimer=0,shareState=null;
+function shareData(t){
+ const site=(document.querySelector('meta[property="og:url"]')?.content||location.href).split('#')[0],code=m=>hm(m).replace(':','');
+ return {url:site+'#'+q.from+q.to+'-'+[q.day,q.when,code(q.lo),code(q.hi),q.qty,t.no,seatCode(current(t))].join('-'),
+  text:dayTitle(q.day)+t.no+' 次，'+nameOf(q.from)+' '+when(t.dep)+' → '+nameOf(q.to)+' '+when(t.arr)+'，'+q.qty+' 人。點開看座位搭配：'};
+}
+function setShare(no,label='',url=''){
+ clearTimeout(shareTimer);
+ shareState=no?{no,label,url}:null;
+ if(no&&!url)shareTimer=setTimeout(()=>{shareState=null;keepRow(no)},3000);
+}
+function shareHTML(t){
+ const s=shareState?.no===t.no?shareState:null;
+ return '<div class="share"><button type="button" data-act="share" data-no="'+t.no+'">'+icon('send')+'<span>'+(s?.label||'分享給朋友')+'</span></button>'+
+  (s?.url?'<input type="text" readonly aria-label="分享連結" value="'+s.url+'">':'')+'</div>';
+}
+async function copyLink(no,{text,url}){
+ const id=generation,again='[data-act="share"]';
+ try{await navigator.clipboard.writeText(text+url)}
+ catch{
+  // 不能自動複製時，直接顯示連結讓用戶自己複製
+  if(id!==generation)return;
+  setShare(no,'請複製下面的連結',url);keepRow(no,'.share input');$('t'+no)?.querySelector('.share input')?.select();return;
+ }
+ if(id!==generation)return;
+ setShare(no,'已複製，貼給朋友就好');keepRow(no,again);$('resultAlert').textContent='已複製分享連結。';
+}
+async function share(no){
+ const t=list.find(t=>t.no===no);
+ if(!q||!t?.options.length)return;
+ const data=shareData(t);
+ // 手機開內建的分享選單，電腦直接複製
+ if(navigator.share&&window.matchMedia?.('(pointer: coarse)').matches){
+  try{await navigator.share(data);return}
+  catch(e){if(e?.name==='AbortError')return}
+ }
+ await copyLink(no,data);
+}
+// 網址內容任何人都能改，格式不對就當作一般進站。填好表單後，確認過聲明才查詢
+function openShared(){
+ const m=LINK.exec(location.hash);
+ if(!m||m[1]===m[2]||!validDate(m[3])||!eligible.length)return;
+ const [,from,to,day,mode,start,end,qty,no,seats]=m,now=Date.now(),at=s=>+s.slice(0,2)*60+Number(s.slice(2)),lo=at(start),hi=at(end);
+ initialForm();
+ for(const [key,value] of Object.entries({from,to,mode,qty}))field(key,value);
+ const today=windowAt(now).today,past=day<today||day===today&&(!eligible.includes(day)||hi>=lo&&hi<firstChoice(now,day));
+ if(past)shared={error:'這個時段已過，請重新選擇日期和時間。'};
+ else if(!eligible.includes(day))shared={error:'這一天目前查不到，請改選其他日期。'};
+ else{
+  shared={no,seats};
+  field('day',day);fillTimes(now,true);
+  const has=(id,m)=>[...$(id).options].some(o=>o.value===hm(m)),later=[...$('lo').options].map(o=>minutes(o.value)).find(m=>m>=lo);
+  if(later!==undefined)field('lo',hm(later));
+  fillTimes(now,false,'lo');
+  if(has('hi',hi)){field('hi',hm(hi));fillTimes(now,false,'hi')}
+ }
+ if(gateKeeper.check())runShared();
+}
+// 查完後直接展開朋友分享的那一班，並選好同樣的座位搭配
+async function runShared(){
+ const job=shared;shared=null;
+ if(!job)return;
+ if(job.error){showError(job.error);reveal();return}
+ await runSearch();
+ if(!q)return;
+ const t=list.find(t=>t.no===job.no&&t.options.length);
+ if(!t){announce('朋友分享的 '+job.no+' 次'+(list.some(t=>t.no===job.no&&t.unknown)?'目前暫無座位資料。':'已經開走，或目前沒有座位。'),'dirty');return}
+ const plan=t.options.find(p=>seatCode(p)===job.seats);
+ if(plan)selected.set(t.no,plan.sig);
+ else notes.set(t.no,'票況有變動，朋友分享的座位搭配已經不在建議裡。這是目前的建議。');
+ opened.add(t.no);keepRow(t.no);
+ const calm=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+ window.scrollTo({top:Math.max(0,window.scrollY+$('t'+t.no).getBoundingClientRect().top-12),behavior:calm?'auto':'smooth'});
+}
+// 結果或錯誤訊息在畫面下方看不到時，自動捲過去，否則手機上會以為按了沒反應
+function reveal(){
+ const at=$('error').hidden?$('sourceNote'):$('error');
+ if(at.hidden)return;
+ const r=at.getBoundingClientRect();
+ if(r.top>=0&&r.top<window.innerHeight*.5)return;
+ const calm=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+ window.scrollTo({top:Math.max(0,window.scrollY+r.top-12),behavior:calm?'auto':'smooth'});
+}
 async function runSearch(){
+ if(!gateKeeper.check())return;
  syncClock();if(!eligible.length||controller)return;
  if(Date.now()<retryAt){
-  showError('查詢暫時受限，請在 '+Math.ceil((retryAt-Date.now())/1000)+' 秒後再試。',true);
+  showError('查詢暫時受限，請在 '+Math.ceil((retryAt-Date.now())/1000)+' 秒後再試。',true);reveal();
   return;
  }
  invalidate();resetButton();showError('');announce('');
  $('results').hidden=true;
  let query;
  try{query=getForm();validate(validDate(query.day),'請選擇有效日期。')}
- catch(e){showError(e.message);return}
+ catch(e){showError(e.message);reveal();return}
  const id=generation;
  const ctrl=new AbortController();controller=ctrl;
  const timer=setTimeout(()=>ctrl.abort(),9500);
- $('queryButton').textContent='查詢中…';
+ $('queryButton').textContent='正在查最新票況…';
  try{
   const result=await loadDate(query.day,ctrl.signal);
   if(id!==generation)return;
   updateView(result,query);
+  count('search',true);
  }catch(e){
   if(id!==generation)return;
   delayPoll(e);
@@ -1078,14 +1321,15 @@ async function runSearch(){
  }finally{
   clearTimeout(timer);
   if(controller===ctrl){controller=null;resetButton()}
+  if(id===generation)reveal();
  }
 }
 async function poll(){
- if(OFFLINE||document.hidden||(!q&&!waiting)||controller||polling||Date.now()<nextPoll)return;
+ if(document.hidden||(!q&&!waiting)||controller||polling||Date.now()<nextPoll)return;
  const id=generation,query=q||waiting,ctrl=new AbortController();
  const timer=setTimeout(()=>ctrl.abort(),9000);polling=true;
  try{
-  const r=await loadDate(query.day,ctrl.signal,etag);
+  const r=await loadDate(query.day,ctrl.signal,true);
   if(id!==generation)return;
   showError('');
   updateView(r,query,true);
@@ -1098,49 +1342,35 @@ async function poll(){
 }
 // A short clock check avoids skipping an entire poll cycle when a request
 // finishes just after a fixed interval. Only a due, visible tab can fetch.
-if(!OFFLINE)setInterval(poll,15000);
+setInterval(poll,15000);
 
-const bookingUrl='https://irs.thsrc.com.tw/IMINT?locale=tw';
-// Only an explicit tap writes the fixed official URL. Some in-app browsers
-// disable the clipboard API, so keep the original link usable by long press.
-async function copyBooking(button){
- const status=button.nextElementSibling;
- status.textContent='';
- try{
-  await window.navigator.clipboard.writeText(bookingUrl);
-  status.textContent='已複製高鐵訂票網址，請貼到外部瀏覽器。';
- }catch{
-  status.textContent='無法自動複製，請長按訂票連結，或手動複製下方網址。';
-  const text=document.createElement('code');
-  text.textContent=bookingUrl;
-  status.append(text);
- }
-}
-$('copyUrl').onclick=()=>copyBooking($('copyUrl'));
-$('copyUrl').hidden=false;
 const cabin=c=>'<span class="badge c'+c+'">'+classes[c]+'</span>';
 function badges(p){
- const types=p.legs.map(l=>l.c);
- // With many legs, summarize cabin types here, and show the full sequence in the itinerary.
- const visible=types.length>2?[...new Set(types)]:types;
- return '<span class="badges">'+visible.map(c=>cabin(c)).join('<span class="sep">+</span>')+'</span>';
+ // 照搭乘順序列出每一段的座位
+ return '<span class="badges">'+p.legs.map(l=>cabin(l.c)).join('<span class="sep">→</span>')+'</span>';
 }
 function status(p){
  if(p.mins)return '<span class="risk">可能站 '+p.mins+' 分</span>';
- if(estimateOnly)return '<span class="risk">票況待確認</span>';
- return p.limited?'<span class="risk">座位有限</span>':'<span class="ok">快照有座</span>';
+ return p.limited?'<span class="risk">快賣完</span>':'';
 }
-function optionName(p,i){
- const seats=p.legs.map(l=>classes[l.c].slice(0,2)).join(' / ');
- return (i===0?'首選　':'方案 '+(i+1)+'　')+seats+'　'+(p.mins?'自由座 '+p.mins+' 分':estimateOnly?'票況待確認':p.limited?'座位有限':'全程對號')+'　'+(p.changes?'換座 '+p.changes+' 次':'不換座')+'　'+money(p.total);
+function optionHTML(p,i){
+ const seats=p.legs.map(l=>classes[l.c].slice(0,2)).join(' → ');
+ const state=p.mins?'可能站 '+p.mins+' 分':p.limited?'快賣完':'全程對號座';
+ return '<b>'+'建議 '+(i+1)+'　'+seats+'</b><span>'+state+'・'+(p.changes?'換座 '+p.changes+' 次':'不換座')+'・約 '+money(p.total)+'</span>'+(p.remote?'<span class="warn">自由座票需洽售票窗口</span>':'');
 }
 function planPicker(t,p){
  if(t.options.length===1)return '<b class="legTitle">搭乘明細</b>';
- const index=t.options.indexOf(p);
- const caption=index===0?'首選':'方案 '+(index+1);
- const options=t.options.map((o,i)=>'<option value="'+i+'" '+(i===index?'selected':'')+'>'+optionName(o,i)+'</option>').join('');
- return '<label class="pick select"><select data-pick="'+t.no+'" aria-label="'+t.no+' 次座位搭配">'+options+'</select>'+
-  '<span class="compact" aria-hidden="true">'+caption+'</span></label>';
+ const index=t.options.indexOf(p),on=menuNo===t.no;
+ const caption='建議 '+(index+1);
+ return '<div class="pick select"><button type="button" class="compact" data-act="menu" data-no="'+t.no+'" aria-haspopup="listbox" aria-expanded="'+on+'" aria-label="'+t.no+' 次座位搭配，目前是'+caption+'">'+caption+'</button>'+
+  (on?'<div class="pickList" role="listbox" aria-label="'+t.no+' 次座位搭配">'+t.options.map((o,i)=>'<button type="button" role="option" aria-selected="'+(i===index)+'" data-act="choose" data-no="'+t.no+'" data-i="'+i+'">'+optionHTML(o,i)+'</button>').join('')+'</div>':'')+'</div>';
+}
+// 首選以少換座優先；同樣不用站、又列在選單裡的較便宜搭法，在首選旁邊提示，按下就切換
+function cheaperHint(t,p){
+ if(p!==t.options[0]||p.mins)return '';
+ const best=t.options.filter(o=>!o.mins&&o.total<p.total).sort((a,b)=>a.total-b.total)[0];
+ if(!best)return '';
+ return '<button type="button" class="cheaper" data-act="choose" data-no="'+t.no+'" data-i="'+t.options.indexOf(best)+'"><b>另有較便宜的搭法</b><span>一樣不用站，換座 '+best.changes+' 次，每人省約 '+money((p.total-best.total)/q.qty)+'</span></button>';
 }
 function changeText(p,full=false){
  if(!p.changes)return full?'全程不換座':'不換座';
@@ -1153,26 +1383,39 @@ function legItem(l,i,legs){
  const hours=l.arr>=1440
   ?'<span class="overnight"><span>'+when(l.dep)+' 發</span><span>'+when(l.arr)+' 到</span></span>'
   :'<span>'+when(l.dep)+' – '+when(l.arr)+'</span>';
- const state=l.c===2?'不保證有座':estimateOnly?'票況待確認':statusName[l.z];
+ const state=l.c===2?'不保證有座位':statusName[l.z];
  return `<div class="leg type${l.c}">
  <div class="station first"><strong>${nameOf(l.from)}</strong><span>${arrival}${when(l.dep)} 出發</span></div>
  ${last?'<div class="station last"><strong>'+nameOf(l.to)+'</strong><span>'+when(l.arr)+' 抵達</span></div>':''}
  <div class="places"><strong>${nameOf(l.from)} ${icon('rail')} ${nameOf(l.to)}</strong>${hours}</div>
  <div class="legCab">${cabin(l.c)}<span>${l.arr-l.dep} 分</span></div>
- <div class="legFare"><span class="legMoney">${money(l.price)} × ${q.qty}</span><span class="${!estimateOnly&&l.z==='O'?'ok':'risk'}">${state}</span></div>
+ <div class="legFare"><span class="legMoney">${money(l.price)} × ${q.qty}</span>${state?'<span class="risk">'+state+'</span>':''}</div>
  </div>`;
+}
+// 自由座車票只在搭車當天、車站內販售；App 和售票機只賣從所在車站出發的票（高鐵官網說明）
+function freeNote(p){
+ const legs=p.legs.filter(l=>l.c===2);
+ if(!legs.length)return '';
+ const text=legs.map(l=>{
+  const i=p.legs.indexOf(l),name='「'+nameOf(l.from)+'→'+nameOf(l.to)+'」';
+  return i===0
+   ?'<strong>'+name+'自由座票不能預購。</strong>請在搭車當天到'+nameOf(l.from)+'站內，用 T-EX App、售票機或售票窗口購買。'
+   :'<strong>'+name+'自由座票不能預購，也不能用 App 或售票機買。</strong>App 和售票機只賣從所在車站出發的票，這一張請在搭車當天到售票窗口詢問。本站無法確認窗口能否販售，買不到就不能用這個建議。';
+ }).join('<br>');
+ return '<br>'+text+'<br>自由座不保證有座位，尖峰時段可能管制進站。';
 }
 function detail(t,p){
  const mixed=new Set(p.legs.map(l=>l.z)).size>1;
  const layout=p.legs.length>3||t.arr>=1440?'steps':'track';
  const issues=p.legs.filter(l=>l.z==='L').length;
- const legend=p.mins?'自由座不保證有座，可能站 '+p.mins+' 分':estimateOnly?'請向高鐵確認各段票況':issues?(issues===2&&p.legs.length===2?'兩段':issues===1?'':'共 '+issues+' 段')+'座位有限':p.legs.length>1?'快照顯示各段有座':'快照有座';
+ const unsure=t.unknown&&p.legs.every(l=>l.c===2);
+ const legend=p.mins?'自由座不保證有座位，可能站 '+p.mins+' 分':issues?(issues===2&&p.legs.length===2?'兩段':issues===1?'':'共 '+issues+' 段')+'快賣完':'';
  return '<div class="detail" id="d'+t.no+'">'+
- '<div class="planHead">'+planPicker(t,p)+'<strong>'+changeText(p,true)+'</strong><span class="per">每人 '+money(p.total/q.qty)+'</span></div>'+
+ (notes.has(t.no)?'<p class="buyNote">'+notes.get(t.no)+'</p>':'')+
+ '<div class="planHead">'+planPicker(t,p)+'<strong>'+changeText(p,true)+'</strong><span class="per">每人約 '+money(p.total/q.qty)+'</span></div>'+cheaperHint(t,p)+
  '<div class="legs '+layout+(mixed?' mixed':'')+'">'+p.legs.map(legItem).join('')+'</div>'+
- '<p class="buyNote">'+(p.legs.length>1?'<strong>這個方案要買 '+p.legs.length+' 張票。</strong>請先在高鐵官網確認每一段都有票，再開始付款，以免只買到其中一段。<br><strong>請保留所有車票。</strong>到換座站時，請換到下一張票的座位。出站時如果閘門過不去，請走人工通道，向站務人員出示全部車票。':'請先在高鐵官網確認還有票，再付款。')+(p.legs.some(l=>l.c===2)?'自由座不保證有座位，尖峰時段可能管制進站。':'')+'</p>'+
-  '<div class="under"><span class="'+(estimateOnly||issues||p.mins?'risk':'ok')+'">'+legend+'</span><div class="total"><span class="per">每人 '+money(p.total/q.qty)+'</span><strong>'+q.qty+' 人估價 '+money(p.total)+'</strong></div><a href="'+bookingUrl+'" target="_blank" rel="noopener noreferrer">前往高鐵訂票</a></div>'+
- '<div class="bookingTools"><span>LINE 無法開啟？</span><button type="button" class="copyUrl" data-act="copy">複製訂票網址</button><span class="copyStatus" role="status"></span></div></div>';
+ '<p class="buyNote">'+(unsure?'<strong>這班車暫無座位資料，不代表賣完。</strong>請先在高鐵官網確認有沒有對號座。':p.legs.length>1?'<strong>這個建議要買 '+p.legs.length+' 張票。</strong>請先在高鐵官網確認每一段都有票，再開始付款，以免只買到其中一段。<br><strong>請保留所有車票。</strong>到換座站時，請換到下一張票的座位。出站時如果閘門過不去，請走人工通道，向站務人員出示全部車票。':'請先在高鐵官網確認還有票，再付款。')+freeNote(p)+'</p>'+
+  '<div class="under"><span'+(legend?' class="risk"':'')+'>'+legend+'</span><div class="total"><span class="per">每人約 '+money(p.total/q.qty)+'</span><strong>'+q.qty+' 人約 '+money(p.total)+'</strong></div></div>'+shareHTML(t)+'</div>';
 }
 function current(t){return t.options.find(x=>x.sig===selected.get(t.no))||t.options[0]}
 function timeCell(minutes){
@@ -1180,41 +1423,47 @@ function timeCell(minutes){
 }
 function card(t){
  const p=current(t),open=opened.has(t.no);
- const fullStatus=p.mins?'可能站 '+p.mins+' 分':estimateOnly?'票況待確認':p.limited?'座位有限':'全程對號';
  return `<article class="train${open?' open':''}" id="t${t.no}">
- <button type="button" class="grid summary" data-act="open" data-no="${t.no}" aria-expanded="${open}" ${open?'aria-controls="d'+t.no+'" ':''}aria-label="${t.no} 次，${when(t.dep)} 出發，${when(t.arr)} 抵達，${p.legs.map(l=>classes[l.c]).join('、')}，${fullStatus}，${changeText(p)}，${q.qty} 人估價 ${p.total} 元，${open?'收合':'查看'}分段搭配">
+ <button type="button" class="grid summary" data-act="open" data-no="${t.no}" aria-expanded="${open}" ${open?'aria-controls="d'+t.no+'"':''}>
  <span class="number">${t.no}</span>
  <span class="timing">${timeCell(t.dep)}<span class="line">${t.arr-t.dep} 分</span>${icon('rail')}${timeCell(t.arr)}</span>
  <span class="facts">
   <span class="combo">${badges(p)}${status(p)}</span>
+  <span class="meta">
   <span class="changes">${p.changes===1?'<span>'+nameOf(p.legs[0].to)+'</span>':''}${p.changes?'換座 '+p.changes+' 次':'不換座'}</span>
   <span class="mobileDuration">${t.arr-t.dep} 分</span>
-  <span class="mobileQty">${q.qty} 人估價</span>
+  <span class="mobileQty">${q.qty} 人</span>
+  </span>
  </span>
- <span class="amount"><small>NT$</small> ${p.total.toLocaleString('en-US')}</span>
+ <span class="amount"><small>約 NT$</small> ${p.total.toLocaleString('en-US')}</span>
  <span class="toggle">${icon('down')}</span>
  </button>${open?detail(t,p):''}</article>`;
 }
 function render(){
  if(!q)return;
- const {report,pure,none,matches}=findPlans(normalize(showing),q);
- list=[...report,...pure,...none];
- const table=items=>'<div class="table"><div class="grid thead"><span>車次</span><span class="timeth">出發　 /　 抵達</span><span>座位搭配</span><span class="center">換座</span><span class="right">'+q.qty+' 人估價</span><span></span></div>'+items.map(card).join('')+'</div>';
+ // 全線停駛時不列出今天的班次，其他日期照常
+ const stopped=showing.alert==='stop'&&showing.date===taiwan(Date.now()).slice(0,10);
+ const {report,unsure,pure,none,matches}=findPlans(stopped?[]:normalize(showing),q);
+ list=[...report,...unsure,...pure,...none];
+ const table=items=>'<div class="table"><div class="grid thead"><span>車次</span><span class="timeth">出發　 /　 抵達</span><span>座位搭配</span><span class="center">換座</span><span class="right">'+q.qty+' 人合計</span><span></span></div>'+items.map(card).join('')+'</div>';
  let out='';
- $('queryInfo').textContent=`TDX 票況資料時間為 ${showing.stamp}（台灣時間），非即時票況。票價以成人全票估算，實際票況與票價以台灣高鐵官方為準。`;
+ $('queryInfo').textContent=`票況時間 ${showing.stamp}，票價以成人全票估算。`;
  if(report.length)out+=table(report);
- else if(!pure.length)out+='<div class="empty"><h2>'+(matches.length?'這份資料沒有含對號座的組合':'此時段沒有符合的班次')+'</h2><p>'+(matches.length?'請查看其他時段。':'試試看其他時段或切換出發與抵達。')+'</p><button class="tbtn" data-act="allDay">查看當天其餘班次</button></div>';
+ else if(stopped)out+='<div class="empty"><h2>高鐵全線停駛</h2><p>今天的班次暫不顯示，請先看高鐵公告。</p></div>';
+ else if(!pure.length&&!unsure.length)out+='<div class="empty"><h2>'+(none.some(t=>t.unknown)?'暫無座位資料':matches.length?'這段時間沒有座位':'這段時間沒有車')+'</h2></div>';
+ if(unsure.length)out+='<section class="fallback"><h2>暫無座位資料 · '+unsure.length+' 班</h2><p>可能還有對號座，請到高鐵官網確認。以下先用自由座試算。</p>'+table(unsure)+'</section>';
  if(pure.length)out+='<section class="fallback"><h2>'+'全程自由座試算'+' · '+pure.length+' 班</h2>'+table(pure)+'</section>';
- if(none.length)out+='<p class="snapshot">暫無可用組合的車次　'+none.map(t=>t.no).join('、')+'</p>';
+ for(const [title,rows] of [['暫無座位資料的車次',none.filter(t=>t.unknown)],['暫無可用組合的車次',none.filter(t=>!t.unknown)]])if(rows.length)out+='<p class="snapshot">'+title+'　'+rows.map(t=>t.no).join('、')+'</p>';
+ measure();
  const area=$('results'),focus=document.activeElement;
  const active=area.contains?.(focus);
  const row=active&&focus.closest('.train')?.id;
- const selector=active&&['select','.under a','.copyUrl','.summary'].find(s=>focus.matches(s));
+ const selector=active&&['[data-act="menu"]','[aria-selected="true"]','.summary'].find(s=>focus.matches(s));
  area.innerHTML=out;
  // The clock and source refresh may rebuild the table mid-navigation.
  if(active){
   const train=row&&$(row);
-  const target=train?(train.querySelector(selector)||train.querySelector('.summary')):area.querySelector('[data-act="allDay"]');
+  const target=train?(train.querySelector(selector)||train.querySelector('.summary')):null;
   (target||area).focus({preventScroll:true});
  }
 }
@@ -1227,35 +1476,63 @@ function keepRow(no,focusSelector){
  const updated=$('t'+no);
  const delta=updated.getBoundingClientRect().top-before;
  if(delta)window.scrollBy(0,delta);
- updated.querySelector(focusSelector)?.focus({preventScroll:true});
+ if(focusSelector)updated.querySelector(focusSelector)?.focus({preventScroll:true});
 }
 $('results').addEventListener('click',e=>{
  const btn=e.target.closest('[data-act]');if(!btn)return;
  const {act,no}=btn.dataset;
  if(!q)return;
- if(act==='copy')return copyBooking(btn);
- if(act==='allDay'){syncClock();const limit=windowAt(Date.now(),$('day').value);if(!limit.valid)return;field('lo',hm(limit.min));fillTimes(Date.now());field('hi','23:59');$('timeRange').classList.remove('overnightRange');runSearch();return}
+ if(act==='share'){share(no);return}
+ if(shareState){const old=shareState.no;setShare();if(old!==no)keepRow(old)}
  if(act==='open'){
+  if(menuNo===no)menuNo=null;
   opened.has(no)?opened.delete(no):opened.add(no);keepRow(no,'.summary');
  }
+ if(act==='menu'){
+  menuNo=menuNo===no?null:no;
+  keepRow(no,menuNo?'[aria-selected="true"]':'[data-act="menu"]');
+ }
+ if(act==='choose'){
+  const opt=list.find(t=>t.no===no)?.options[+btn.dataset.i];
+  if(opt){selected.set(no,opt.sig);notes.delete(no)}
+  menuNo=null;keepRow(no,'[data-act="menu"]');
+ }
+});
+// 點選單以外的地方就收起選單
+function closeMenu(focus){
+ if(!menuNo)return false;
+ const no=menuNo;menuNo=null;keepRow(no,focus?'[data-act="menu"]':null);return true;
+}
+document.addEventListener('click',e=>{if(menuNo&&!e.target.closest?.('.pick'))closeMenu(false)},true);
+// 用 Tab 鍵離開選單時才在這裡收起。iPhone 的按鈕點了不會取得焦點，焦點會先跑到外層，
+// 如果這時就收起選單，點到的選項會在生效前消失
+let tabbing=false;
+document.addEventListener('keydown',e=>{tabbing=e.key==='Tab'},true);
+document.addEventListener('pointerdown',()=>{tabbing=false},true);
+$('results').addEventListener('focusout',e=>{
+ if(!tabbing)return;
+ const pick=e.target.closest('.pick');
+ if(menuNo&&pick&&e.relatedTarget&&!pick.contains(e.relatedTarget))closeMenu(false);
 });
 $('results').addEventListener('keydown',e=>{
- if(e.key!=='Escape'||e.defaultPrevented||e.target.matches('select'))return;
+ const item=e.target.closest('.pickList button');
+ if(item&&/^(ArrowDown|ArrowUp|Home|End)$/.test(e.key)){
+  const all=[...item.parentNode.children],k=all.indexOf(item);
+  all[e.key==='Home'?0:e.key==='End'?all.length-1:Math.max(0,Math.min(all.length-1,k+(e.key==='ArrowDown'?1:-1)))].focus();
+  e.preventDefault();return;
+ }
+ if(e.key!=='Escape'||e.defaultPrevented)return;
+ if(closeMenu(true)){e.preventDefault();return}
  const row=e.target.closest('.train.open');
  if(!row)return;
  const no=row.id.slice(1);
  opened.delete(no);keepRow(no,'.summary');
 });
-$('results').addEventListener('change',e=>{
- const no=e.target.dataset.pick;if(!no)return;
- const opt=list.find(t=>t.no===no)?.options[+e.target.value];
- if(opt){selected.set(no,opt.sig);keepRow(no,'select')}
-});
-
 for(const id of ['from','to'])$(id).innerHTML=SN.map((s,i)=>choice(ABC[i],s)).join('');
 $('qty').innerHTML=Array.from({length:10},(_,i)=>choice(i+1,(i+1)+' 人')).join('');
 $('swapRoute').onclick=()=>{let a=$('from').value;field('from',$('to').value);field('to',a);formChanged()};
 $('queryButton').addEventListener('click',()=>runSearch());
+window.addEventListener('hashchange',openShared);
 $('query').addEventListener('change',formChanged);
 function initialForm(){
  invalidate();
@@ -1266,104 +1543,31 @@ function initialForm(){
 }
 initialForm();
 $('unsupported').hidden=true;
+$('app').hidden=false;
 $('query').hidden=false;
-setInterval(()=>{if(!document.hidden)syncClock()},1000);
+gateKeeper.start();
+openShared();
+count('/pinzo');
+// 頂端的「上次更新於 時:分:秒 前」，跟著所選日期的資料走
+const sourceTimes=new Map((document.body.dataset.src||'').split(',').map(x=>x.split('=')).filter(x=>validDate(x[0])&&+x[1]>0).map(x=>[x[0],+x[1]]));
+function showAge(){
+ const day=$('day').value,ms=lastGood?.data?.date===day?lastGood.data.srcMs:sourceTimes.get(day);
+ $('ageText').hidden=!ms;
+ if(!ms)return;
+ const sec=Math.max(0,Math.floor((Date.now()-ms)/1000));
+ $('age').textContent=pad(Math.floor(sec/3600))+':'+pad(Math.floor(sec/60)%60)+':'+pad(sec%60);
+}
+// 量實際字寬：一列放不下 22 個字，就把乘車明細改成較窄的排法（手機放大字體時也適用）
+function measure(){
+ const ten=$('ruler').getBoundingClientRect().width;
+ if(ten)$('app').classList.toggle('tight',document.querySelector('main').clientWidth/(ten/10)<22);
+}
+measure();
+window.addEventListener('resize',measure);
+showAge();
+setInterval(()=>{if(!document.hidden){syncClock();showAge()}},1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){syncClock();poll()}});
 window.addEventListener('pageshow',e=>{if(e.persisted)initialForm()});
-
-// The daily flag is shared between tabs. No feedback is put in browser storage.
-function noticeDay(ms){return new Date(ms+8*3600000).toISOString().slice(0,10)}
-function startCommunity(){
- const news=$('newsSheet'),report=$('reportSheet'),form=$('reportForm'),msg=$('reportText'),mail=$('replyTo');
- if(!news)return;
- const modal=typeof news.showModal==='function';
- const key='pinzo.news.tw',feed=$('bulletins'),send=$('sendReport'),warning=$('reportError');
- let seen='',sequence=0,requestId=null,pending=false;
- function readFlag(){
-  for(const area of ['localStorage','sessionStorage']){
-   try{const day=window[area].getItem(key);if(day)return day}catch{}
-  }
-  return seen;
- }
- function flag(day){
-  seen=day;
-  for(const area of ['localStorage','sessionStorage']){
-   try{window[area].setItem(key,day);return}catch{}
-  }
- }
- function close(sheet,fallback){
-  if(!modal){
-   sheet.removeAttribute('open');
-   fallback.setAttribute('aria-expanded','false');
-   fallback.focus();return;
-  }
-  sheet.close();
-  if(document.activeElement===document.body)fallback.focus({preventScroll:true});
- }
- function item(tag,value,where){
-  const el=document.createElement(tag);el.textContent=value;where.append(el);return el;
- }
- async function refreshNews(){
-  if(OFFLINE){feed.textContent='離線版僅提供基本說明，試算資料不會自動更新。';return}
-  const n=++sequence,ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),8000);
-  feed.textContent='讀取公告中…';
-  try{
-   const res=await fetch('announcements.json',{cache:'no-store',redirect:'error',signal:ctrl.signal});
-   if(!res.ok)throw Error();
-   const data=await res.json();
-   if(n!==sequence)return;
-   feed.replaceChildren();
-   if(!data.announcements.length)feed.textContent='目前沒有新公告。';
-   for(const a of data.announcements){
-    const entry=item('article','',feed);
-    item('time',noticeDay(a.updated_ms).replaceAll('-','/'),entry);
-    item('h4',a.title,entry);item('p',a.body,entry);
-   }
-  }catch{
-   if(n===sequence){
-    feed.textContent='暫時無法載入最新公告。';
-    const retry=item('button','重新讀取',feed);retry.type='button';retry.onclick=refreshNews;
-   }
-  }finally{clearTimeout(timer)}
- }
- function display(manual){
-  const d=noticeDay(Date.now());
-  if(news.open||report?.open||(!manual&&(document.hidden||seen===d||readFlag()===d)))return;
-  if(modal){news.showModal()}
-  else{
-   news.setAttribute('open','');
-   $('openNews').setAttribute('aria-expanded','true');
-   $('closeNews').focus();
-  }
-  news.querySelector('.sheetBody').scrollTop=0;
-  refreshNews();
- }
- function daily(){return;
-  if(document.hidden||news.open||report?.open)return;
-  if(window.navigator?.locks?.request){
-   window.navigator.locks.request(key,()=>display(false)).catch(()=>display(false));
-  }else display(false);
- }
- $('openNews').hidden=false;
- $('openNews').onclick=()=>display(true);
- $('readNews').onclick=$('closeNews').onclick=()=>close(news,$('openNews'));
- // Older webviews can still open a non-modal bulletin below the page.
- if(!modal){
-  if($('openFeedback'))$('openFeedback').hidden=true;
-  news.classList.add('inlineGuide');
-  $('openNews').removeAttribute?.('aria-haspopup');
-  $('openNews').setAttribute?.('aria-expanded','false');
-  $('openNews').onclick=()=>news.hasAttribute('open')?close(news,$('openNews')):display(true);
-  news.onkeydown=e=>{if(e.key==='Escape')close(news,$('openNews'))};
-  return;
- }
- window.addEventListener('pageshow',e=>{if(e.persisted)daily()});
- document.addEventListener('visibilitychange',()=>{if(!document.hidden)daily()});
- daily();
- 
-}
-startCommunity();
-
 
 })();</script>
 </body></html>

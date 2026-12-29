@@ -1,4 +1,8 @@
 {
   "contact": "",
-  "days": 8
+  "feedback": "https://docs.google.com/forms/d/e/1FAIpQLSfiu4NS8l5tKK7JnLUb-d2VUDFz29UQd5zWeNfxgiT0U1dTgg/viewform",
+  "counter": "pinzo-tw",
+  "days": 8,
+  "points": 2.1,
+  "relay": "https://script.google.com/macros/s/AKfycbwC0rvefk9G14MJjeByYhalg0fvUXXzrsLCtzk1sq1Ya5WRVhtbmKFuM-IKeEWcdVcXqA/exec"
 }

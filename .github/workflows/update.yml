@@ -1,4 +1,4 @@
-name: 更新拚座資料
+name: 更新拼座資料
 on:
   workflow_dispatch:
     inputs:
@@ -11,13 +11,50 @@ on:
     - cron: '23 21-23,0-15 * * *'
 permissions:
   contents: read
-  pages: write
-  id-token: write
 concurrency:
   group: pinzo
   cancel-in-progress: false
 jobs:
+  # 排座位每次都檢查；版面和功能在網站檔案改過時才檢查。任何一項沒通過就不更新網站
+  check:
+    name: 檢查排座位、版面和功能
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      # 幾秒就跑完，所以每次都檢查
+      - name: 檢查排座位
+        run: node plan-check.mjs
+      - id: passed
+        uses: actions/cache/restore@v5
+        with:
+          path: check-passed.txt
+          key: check-${{ hashFiles('template.html', 'update.mjs', 'check.mjs', 'config.json', 'announcements.json', 'icon.svg', 'share.png') }}
+      - if: steps.passed.outputs.cache-hit != 'true'
+        name: 用 Chrome 和 Safari 核心檢查
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts playwright@1.63.0
+          npx playwright install --with-deps chromium webkit
+          node check.mjs
+          echo ok > check-passed.txt
+      - if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: 有問題的畫面
+          path: check-shots
+          if-no-files-found: ignore
+          retention-days: 7
+      - if: steps.passed.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: check-passed.txt
+          key: ${{ steps.passed.outputs.cache-primary-key }}
   update:
+    needs: check
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment:
@@ -51,8 +88,8 @@ jobs:
       - if: steps.update.outputs.ready == 'true'
         id: deploy
         uses: actions/deploy-pages@v5
-      - name: 有日期更新失敗時通知
+      - name: 需要處理時通知
         if: steps.update.outputs.failed == 'true'
         run: |
-          echo "::error::有日期沒有更新成功，請看上方摘要"
+          echo "::error::網站資料沒有正常更新，或票價、自由座需要確認，請看上方摘要"
           exit 1
