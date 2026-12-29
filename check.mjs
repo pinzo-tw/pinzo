@@ -91,8 +91,8 @@ function enlarge(ratio) {
   if (window.enlarged) return; window.enlarged = true;
   const walk = rules => { for (const r of rules) {
     if (r.cssRules && !r.style) walk(r.cssRules);
-    // --value 和 --name 是查詢區的字級變數，也要一起放大
-    for (const k of ['font-size', '--value', '--name']) { const v = r.style?.getPropertyValue(k); if (v) r.style.setProperty(k, v.replace(/(\d*\.?\d+)(rem|px|vw|vh|dvh)/g, (all, n, unit) => n * ratio + unit), r.style.getPropertyPriority(k)); }
+    // --value、--name、--label 是查詢區的字級變數，也要一起放大
+    for (const k of ['font-size', '--value', '--name', '--label']) { const v = r.style?.getPropertyValue(k); if (v) r.style.setProperty(k, v.replace(/(\d*\.?\d+)(rem|px|vw|vh|dvh)/g, (all, n, unit) => n * ratio + unit), r.style.getPropertyPriority(k)); }
   } };
   for (const sheet of document.styleSheets) walk(sheet.cssRules);
   dispatchEvent(new Event('resize'));
@@ -125,7 +125,8 @@ function inspect(width) {
   }
   for (const f of document.querySelectorAll('.pair label,.dateF,.qtyF,.timeF')) {
     const cap = at(f.querySelector('.cap')), box = f.getBoundingClientRect(), what = f.querySelector('.cap').textContent;
-    same(what + '標題', mid(cap), mid(box)); if (cap.left < box.left + 2 || cap.right > box.right - 2) bad.add('標題比框寬：' + what);
+    same(what + '標題', mid(cap), f.className === 'timeF' ? mid(at(f.querySelector('.dash'))) : mid(box)); // 時間範圍在「–」正上方
+    if (cap.left < box.left + 2 || cap.right > box.right - 2) bad.add('標題比框寬：' + what);
     // 標題不能壓到框裡的字
     for (const e of f.querySelectorAll('.show b,#mode span')) { const r = at(e), s = parseFloat(getComputedStyle(e).fontSize); if ((r.top + r.bottom) / 2 - s / 2 < cap.bottom - 3) bad.add('標題和內容太擠：' + what); }
   }
