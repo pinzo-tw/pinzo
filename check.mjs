@@ -260,14 +260,17 @@ for (const engine of ENGINES) {
       await page.click('#agree'); expect(!(await page.isVisible('#gate')), '使用說明關不掉');
       // 骨架畫面：等得久才浮現，外框裡不能有像車次或票價的字，位置要和結果一樣，換上結果後要消失；很快查到就不能閃一下
       if (zoom === 1) {
-        let delay = 1500;
+        let delay = 2200;
         const slow = async r => { await new Promise(ok => setTimeout(ok, delay)); await r.continue().catch(() => {}); };
         await page.route(u => u.origin === url && u.pathname.includes('/data/'), slow);
         const top = sel => page.evaluate(x => Math.round(document.querySelector(x).getBoundingClientRect().top + scrollY), sel);
         await page.click('#queryButton'); await page.waitForSelector('#ghost', {state: 'visible', timeout: 1200});
         expect(!(await page.isVisible('#results')) && !/\d/.test(await page.evaluate(() => [...document.querySelectorAll('.ghostNote,.ghostRow')].map(e => e.textContent).join(''))), '等待時的外框裡有數字，或舊結果還在');
-        await page.waitForTimeout(1000); const [note, first] = [await top('.ghostNote'), await top('.ghostRow')]; await look('等待中的外框');
-        await page.waitForSelector('.train'); expect(!(await page.isVisible('#ghost')), '結果出來後外框沒有消失');
+        await page.waitForTimeout(700);
+        const seen = await page.evaluate(() => [...document.querySelectorAll('.ghostRow')].map(e => +getComputedStyle(e).opacity));
+        expect(seen[0] > seen[1] && seen[1] > seen[3] && seen[4] < .1, '外框沒有一列接一列浮現：' + seen);
+        await page.waitForTimeout(600); const [note, first] = [await top('.ghostNote'), await top('.ghostRow')]; await look('等待中的外框');
+        await page.waitForSelector('.train'); expect(await page.isEnabled('.train .summary') && !(await page.isVisible('#ghost')), '結果出來後外框沒有消失');
         await page.waitForTimeout(100);
         expect(Math.abs(await top('#sourceNote') - note) <= 2 && Math.abs(await top('#results .train') - first) <= 2, '等待的外框和結果位置不同，畫面會跳動');
         delay = 0; await page.evaluate(() => { window.flashed = false; new MutationObserver(() => { if (!document.querySelector('#ghost').hidden) window.flashed = true; }).observe(document.querySelector('#ghost'), {attributes: true}); });

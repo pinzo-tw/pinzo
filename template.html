@@ -626,14 +626,19 @@ html:has(dialog[open]:not(.inlineGuide)){overflow:hidden}
 #ghost .mobileQty i{width:1.6em}
 #ghost .amount i{width:5.3em}
 @media(max-width:59.999rem){#ghost .table{margin-top:.3rem}#ghost .changes i{width:3.6em}}
+/* 越往下越淡 */
+#ghost .table{-webkit-mask-image:linear-gradient(#000 22%,rgb(0 0 0/.22));mask-image:linear-gradient(#000 22%,rgb(0 0 0/.22))}
+/* 一列接一列：上一列還在變清楚，下一列就開始；每列先出現格線，再由左到右出現灰色塊 */
 @media(prefers-reduced-motion:no-preference){
- .ghostNote,#ghost .thead,.ghostRow{animation:appear .45s ease-out both}
- #ghost .thead{animation-delay:.06s}
- .ghostRow:nth-child(2){animation-delay:.16s}.ghostRow:nth-child(3){animation-delay:.28s}.ghostRow:nth-child(4){animation-delay:.4s}.ghostRow:nth-child(5){animation-delay:.52s}.ghostRow:nth-child(6){animation-delay:.64s}
- #ghost i,#ghost .badge{animation:breathe 1.5s ease-in-out 1.1s infinite alternate}
+ .ghostNote,#ghost .thead,.ghostRow{animation:appear .9s cubic-bezier(.3,.1,.4,1) var(--at,0s) both}
+ #ghost .thead{--at:.12s}
+ .ghostRow:nth-child(2){--at:.35s}.ghostRow:nth-child(3){--at:.7s}.ghostRow:nth-child(4){--at:1.05s}.ghostRow:nth-child(5){--at:1.4s}.ghostRow:nth-child(6){--at:1.75s}
+ .ghostRow .number,.ghostRow .timing,.ghostRow .badges,.ghostRow .risk,.ghostRow .changes,.ghostRow .meta,.ghostRow .amount{animation:appear .8s ease-out calc(var(--at) + var(--in,0s)) both}
+ .ghostRow .timing{--in:.06s}.ghostRow .badges{--in:.12s}.ghostRow .risk{--in:.16s}.ghostRow .meta,.ghostRow .changes{--in:.2s}.ghostRow .amount{--in:.24s}
+ #ghost i,#ghost .badge{animation:breathe 1.4s ease-in-out calc(var(--at,0s) + 1.1s) infinite alternate}
 }
-@keyframes appear{from{opacity:0;transform:translateY(-.35rem)}}
-@keyframes breathe{to{opacity:.45}}
+@keyframes appear{from{opacity:0}}
+@keyframes breathe{to{opacity:.55}}
 @media(forced-colors:active){#ghost i,#ghost .badge{border:1px solid GrayText}}
 </style>
 </head>
@@ -1382,7 +1387,7 @@ async function runSearch(){
   const result=await loadDate(query.day,ctrl.signal);
   if(id!==generation)return;
   updateView(result,query);
-  hideGhost(); // 先放上結果再收起外框，頁面不會忽然變短而跳動
+  settleGhost(); // 先放上結果再收起外框，頁面不會忽然變短而跳動
   count('search',true);
  }catch(e){
   if(id!==generation)return;
@@ -1526,6 +1531,20 @@ function tableHead(qty){return '<div class="grid thead"><span>車次</span><span
 const GHOST=300;
 let ghostTimer=0;
 function hideGhost(){clearTimeout(ghostTimer);$('ghost').hidden=true;$('ghost').replaceChildren()}
+// 結果到了就馬上換上，不等動畫播完。每一列從外框當下的濃淡接著變清楚，還沒浮現的列也不會忽然跳出來
+function settleGhost(){
+ const rows=$('ghost').hidden||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?[]:[...$('ghost').querySelectorAll('.thead,.ghostRow')].map(e=>+getComputedStyle(e).opacity);
+ hideGhost();
+ if(!rows.length)return;
+ const fade=(e,from,ms)=>e?.animate?.([{opacity:from},{opacity:1}],{duration:ms,easing:'ease-out'});
+ const [head,...lines]=rows;
+ $('sourceNote').animate?.([{backgroundColor:'#f3f1ea',borderColor:'#d8d5cb'},{}],{duration:450,easing:'ease-out'});
+ fade($('results').querySelector('.thead'),head,300);
+ [...$('results').querySelectorAll('.train')].slice(0,12).forEach((e,i)=>{
+  const seen=(lines[i]||0)*(1-Math.min(i,5)*.13);
+  fade(e,Math.max(.2,seen),400+Math.min(i,5)*30);fade(e.querySelector(".summary"),.4,400);
+ });
+}
 function showGhost(qty){
  const bar='<i></i>',row='<div class="ghostRow"><div class="grid summary"><span class="number">'+bar+'</span><span class="timing"><b>'+bar+'</b><span class="line">'+bar+'</span>'+icon('rail')+'<b>'+bar+'</b></span><span class="facts"><span class="combo"><span class="badges"><span class="badge"></span><span class="sep">→</span><span class="badge"></span></span><span class="risk">'+bar+'</span></span><span class="meta"><span class="changes">'+bar+'</span><span class="mobileDuration">'+bar+'</span><span class="mobileQty">'+bar+'</span></span></span><span class="amount">'+bar+'</span><span class="toggle"></span></div></div>';
  $('ghost').innerHTML='<p class="ghostNote">'+bar+'</p><div class="table">'+tableHead(qty)+row.repeat(5)+'</div>';
