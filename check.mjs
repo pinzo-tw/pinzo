@@ -102,7 +102,7 @@ function inspect(width) {
   for (const e of document.querySelectorAll('button,#mode span,.amount,.badge,.number,.timing,.legFare,.places,.compact'))
     if (seen(e) && e.clientWidth && e.scrollWidth > e.clientWidth + 2) bad.add('文字超出：' + label(e));
   const pen = document.createElement('canvas').getContext('2d');
-  for (const e of document.querySelectorAll('#app select')) {
+  for (const e of document.querySelectorAll('.pair select')) {
     if (!seen(e)) continue;
     const s = getComputedStyle(e), t = e.options[e.selectedIndex]?.text || '';
     pen.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
@@ -122,23 +122,29 @@ function inspect(width) {
   cross('.leg', '.places strong,.badge,.legMoney,.risk'); cross('.planHead', '.compact,strong'); cross('.cheaper', 'b,span'); cross('.helpLink', 'button,a');
   for (const e of document.querySelectorAll('.places strong,.badge,.amount')) if (seen(e) && e.offsetHeight > parseFloat(getComputedStyle(e).fontSize) * 2.7) bad.add('不該拆行：' + label(e));
   if (document.documentElement.scrollWidth > width + 1) bad.add('整頁可以左右滑動');
-  // 標題左緣要對齊下面內容的左緣；選單的內容從外框加內距的位置開始
-  const text = e => { const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT, n => n.data.trim() && !n.parentElement.closest('.dayMarker') ? 1 : 3), g = document.createRange(); g.selectNodeContents(w.nextNode()); return g.getBoundingClientRect(); };
-  const inner = e => e.getBoundingClientRect().left + parseFloat(getComputedStyle(e).paddingLeft), icon = document.querySelector('.calendar svg');
-  const same = (what, x, y) => { if (Math.abs(x - y) > 2) bad.add(`標題沒有對齊：${what}差 ${Math.round(x - y)}`); };
-  same('搭乘日期', text(document.querySelector('.dateF .cap')).left, seen(icon) ? icon.getBoundingClientRect().left : inner(document.querySelector('#day')));
-  same('人數', text(document.querySelector('.qtyF .cap')).left, inner(document.querySelector('#qty')));
-  same('時間', document.querySelector('#mode span').getBoundingClientRect().left, inner(document.querySelector('#lo')));
+  // 查詢區：看得到的字要等於選單選到的，而且完整留在框內
+  const at = e => { const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect(); }, mid = r => (r.left + r.right) / 2;
+  const same = (what, x, y, most = 2) => { if (Math.abs(x - y) > most) bad.add(`沒有置中：${what}差 ${Math.round(x - y)}`); };
+  for (const e of document.querySelectorAll('.show')) {
+    const pick = e.previousElementSibling, box = e.getBoundingClientRect(), r = at(e.querySelector('b'));
+    if (e.innerText.trim() !== pick.selectedOptions[0]?.text) bad.add('顯示的字和選單不同：' + pick.id);
+    if (r.left < box.left + 1 || r.right > box.right - 8 || r.height > box.height) bad.add('選單切字：' + pick.id);
+  }
+  for (const f of document.querySelectorAll('.dateF,.qtyF,.timeF')) same(f.className + '標題', mid(at(f.querySelector('.cap'))), mid(f.getBoundingClientRect()));
+  const [lo, hi] = ['#lo', '#hi'].map(x => document.querySelector(x).parentElement), dash = lo.nextElementSibling;
+  if (Math.abs(lo.offsetTop - hi.offsetTop) < 3) same('「–」', mid(at(dash)), (at(lo.querySelector('b')).right + at(hi.querySelector('b')).left) / 2, 14);
+  // 班次表：標題中間要對齊下面內容的中間；隱形的字不算
+  const text = e => { const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT, n => n.data.trim() && !n.parentElement.closest('.dayMarker') ? 1 : 3), a = []; while (w.nextNode()) { const g = document.createRange(); g.selectNodeContents(w.currentNode); a.push(g.getBoundingClientRect()); } return {left: Math.min(...a.map(r => r.left)), right: Math.max(...a.map(r => r.right))}; };
   for (const table of document.querySelectorAll('.table')) {
     const head = table.querySelector('.thead'); if (!head || !seen(head)) continue;
     const [no, , combo, changes, amount] = head.children, [dep, arr] = head.querySelectorAll('.timing>span'), ends = [];
     for (const t of table.querySelectorAll('.train')) {
-      const b = t.querySelectorAll('.timing b'), c = text(t.querySelector('.changes')), m = text(t.querySelector('.amount'));
-      same('車次', text(no).left, text(t.querySelector('.number')).left); same('出發', text(dep).left, text(b[0]).left); same('抵達', text(arr).left, text(b[1]).left);
-      same('座位搭配', text(combo).left, t.querySelector('.badge').getBoundingClientRect().left); same('換座', text(changes).left, c.left); same('合計', text(amount).left, m.left);
-      ends.push(text(t.querySelector('.sum')).right);
-      const g = document.createRange(); g.selectNodeContents(t.querySelector('.changes')); if (m.left - g.getBoundingClientRect().right < 6) bad.add('換座和金額太擠');
-      for (const r of t.querySelectorAll('.combo .risk,.combo .onlyFree,.combo .badge')) if (seen(r) && c.left - r.getBoundingClientRect().right < 6) bad.add('座位搭配和換座太擠');
+      const b = t.querySelectorAll('.timing b'), c = text(t.querySelector('.changes')), m = text(t.querySelector('.amount')), parts = [...t.querySelectorAll('.combo .badge,.combo .risk,.combo .onlyFree,.combo .ok')].filter(seen).map(e => e.getBoundingClientRect());
+      const k = {left: Math.min(...parts.map(r => r.left)), right: Math.max(...parts.map(r => r.right))};
+      same('車次', mid(text(no)), mid(text(t.querySelector('.number')))); same('出發', mid(text(dep)), mid(text(b[0]))); same('抵達', mid(text(arr)), mid(text(b[1])));
+      same('座位搭配', mid(text(combo)), mid(k)); same('換座', mid(text(changes)), mid(c)); same('合計', mid(text(amount)), mid(m));
+      ends.push(m.right);
+      if (m.left - c.right < 6) bad.add('換座和金額太擠'); if (c.left - k.right < 6) bad.add('座位搭配和換座太擠'); if (k.left - text(b[1]).right < 6) bad.add('抵達時間和座位搭配太擠');
     }
     if (Math.max(...ends) - Math.min(...ends) > 3) bad.add('金額的個位數沒有對齊');
   }

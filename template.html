@@ -313,7 +313,7 @@ footer{display:grid;gap:.4rem;color:var(--muted);font-size:.875rem;padding:1rem 
  .summary{grid-template-columns:auto 1fr auto;grid-template-areas:"no timing toggle" "price price price" "combo combo combo";gap:.35rem .75rem}
  .timing{justify-content:center;gap:.45rem}
  .amount{text-align:left}
- .calendar svg{display:none}
+ .show svg{display:none}
  .planHead{flex-wrap:wrap}
 }
 @media(max-width:18.99rem){
@@ -471,31 +471,35 @@ html:has(dialog[open]:not(.inlineGuide)){overflow:hidden}
 .pick .compact{padding-right:2.3em;white-space:nowrap}
 #ruler,#pen{position:absolute;left:0;top:0;visibility:hidden;white-space:nowrap;font-size:1rem;pointer-events:none}
 #pen{overflow:hidden;max-width:none}
-/* 日期、時段、人數：同一種欄位框、字級和箭頭位置，標題也同一個大小 */
-.fields{--value:clamp(1.25rem,1.6vw,1.5rem);--inset:.5;grid-template-columns:minmax(max-content,30fr) minmax(max-content,50fr) minmax(max-content,20fr);gap:.8rem clamp(1rem,2.4vw,2.25rem);align-items:end;padding:.85rem 2% 1.05rem}
+/* 日期、時間、人數：每欄都是一個標題、一個框，標題和內容置中 */
+.fields{--value:clamp(1.25rem,1.6vw,1.5rem);grid-template-columns:minmax(max-content,23fr) minmax(max-content,60fr) minmax(max-content,17fr);gap:.8rem clamp(1rem,2.4vw,2.25rem);align-items:end;padding:.85rem 2% 1.05rem}
 .pair label,.fields>label,.timeF{display:grid;min-width:0;font-weight:800;font-size:clamp(1rem,1.32vw,1.125rem);line-height:1.3}
 .fields>label,.timeF{gap:.4rem}
 .pair label{gap:.1rem}
-.fields .select{display:flex;align-items:center;min-width:max-content;border:2px solid;border-radius:4px;font-size:var(--value)}
-.fields select{min-height:2.75rem;padding:0 1.6em 0 .5em;letter-spacing:-.02em}
-.fields .select:after{right:.6em;width:.42em;height:.42em}
-/* 標題的左緣對齊框內文字的開頭：外框 2px＋內距 */
-.cap,#mode{padding-left:calc(2px + var(--value)*var(--inset))}
-.calendar{position:relative;display:block;font-size:var(--value)}
-.calendar svg{position:absolute;left:calc(.5em + 2px);top:50%;z-index:1;width:1.05em;height:1.05em;stroke-width:2.5;transform:translateY(-50%);pointer-events:none}
-.calendar select{padding-left:1.95em}
-.time{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem .5rem;font-size:var(--value)}
-.time .select{flex:1 1 0}
-/* 出發時間／抵達時間：直接點選，同時是這一欄的標題。兩個字的粗細相同才會對齊，選中的靠圓點和深色分辨。可以按的範圍往外多一圈 */
-#mode{display:flex;flex-wrap:wrap;gap:1.2rem 1.1rem;min-width:0;margin:0;padding-block:0;padding-right:0;border:0}
+.cap{text-align:center}
+.fields .select,.time{border:2px solid;border-radius:4px;font-size:var(--value)}
+.fields .select{display:flex;min-width:max-content}
+/* 選單本身透明，只負責點選；看得到的字由 .show 顯示。各家瀏覽器的選單文字不一定能置中，這樣才會一致 */
+.fields select{min-height:2.75rem;padding:0 1.15em;letter-spacing:-.02em;opacity:0;cursor:pointer}
+.fields .select:after{content:none}
+.show{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:.42em;font-weight:800;line-height:1.2;letter-spacing:-.02em;white-space:nowrap;pointer-events:none}
+.show b{font-weight:inherit}
+.show svg{width:1.05em;height:1.05em;stroke-width:2.5}
+.show:after{content:"";flex:none;width:.42em;height:.42em;margin:-.22em .1em 0;transform:rotate(45deg);border:solid var(--ink);border-width:0 .1em .1em 0}
+.dateF select{padding-inline:1.95em}
+.fields .select:has(select:focus-visible){outline:3px solid #1655bd;outline-offset:3px;z-index:3}
+.fields .select:has(select:disabled) .show{opacity:.65}
+.time{display:grid;grid-template-columns:auto minmax(max-content,1fr) auto minmax(max-content,1fr);align-items:center}
+.time .select{border:0}
+/* 出發／抵達：直接點選。兩個字的粗細相同才會對齊，選中的靠圓點和深色分辨。可以按的範圍和框一樣高 */
+#mode{display:flex;justify-content:center;gap:.5em;min-width:max-content;margin:0;padding:0 .55em;border:0;border-right:2px solid var(--ink);letter-spacing:-.02em}
 #mode label{position:relative;display:block;cursor:pointer}
-#mode label:before{content:"";position:absolute;inset:-.85rem 0 -.85rem -.5rem;z-index:1}
-#mode input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer;appearance:none;-webkit-appearance:none}
-#mode span{display:flex;align-items:center;gap:.35em;color:#6b6962;white-space:nowrap}
+#mode input{position:absolute;z-index:1;opacity:0;width:100%;height:100%;margin:0;cursor:pointer;appearance:none;-webkit-appearance:none}
+#mode span{display:flex;align-items:center;gap:.3em;height:2.75rem;padding-inline:.25em;font-size:.86em;color:#6b6962;white-space:nowrap}
 #mode span:before{content:"";flex:none;box-sizing:border-box;width:1.1em;height:1.1em;padding:.17em;border:2px solid;border-radius:50%}
 #mode input:checked+span{color:var(--ink)}
 #mode input:checked+span:before{background:var(--orange) content-box}
-#mode input:focus-visible+span{outline:3px solid #1655bd;outline-offset:3px}
+#mode input:focus-visible+span{outline:3px solid #1655bd;outline-offset:-3px}
 #mode:disabled{opacity:.5}
 @media(forced-colors:active){#mode input:checked+span:before{background:Highlight content-box;forced-color-adjust:none}}
 @media(max-width:47.99rem){
@@ -504,9 +508,11 @@ html:has(dialog[open]:not(.inlineGuide)){overflow:hidden}
  .pair label,.fields>label,.timeF{font-size:.94rem}
  .fields>label,.timeF{gap:.3rem}
  .dateF{grid-area:date}.qtyF{grid-area:qty}.timeF{grid-area:time}
- .timeF{gap:.55rem}
+ /* 手機放不下一整列：出發／抵達在上，時間在下 */
+ .time{grid-template-columns:minmax(max-content,1fr) auto minmax(max-content,1fr)}
+ #mode{grid-column:1/-1;gap:2em;border-right:0;border-bottom:2px solid var(--ink)}
 }
-@media(max-width:22rem){.calendar select{padding-left:.5em}}
+@media(max-width:22rem){.dateF select{padding-inline:1.6em}}
 @media(max-width:59.999rem){
  .summary{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .8rem;padding-right:calc(3.5% + 2.6rem)}
  .places strong{white-space:nowrap}
@@ -535,11 +541,15 @@ html:has(dialog[open]:not(.inlineGuide)){overflow:hidden}
  .leg,.legs:not(.track) .leg{grid-template-columns:1fr auto}
 }
 @media(max-width:47.99rem){
- .fields.stack{--value:1rem;--inset:.35;grid-template-columns:minmax(0,1fr);grid-template-areas:"date" "qty" "time"}
- .stack select,.stack .calendar select{padding:0 1.2em 0 .35em}
- .stack .select:after{right:.4em}
- .stack .calendar svg{display:none}
- .stack .time{gap:.35rem .25rem}.stack .time select{min-width:4.5em}
+ .fields.stack{--value:1rem;grid-template-columns:minmax(0,1fr);grid-template-areas:"date" "qty" "time"}
+ .stack select,.stack .dateF select{padding:0 .68em}
+ .stack .show svg{display:none}
+ .stack .time{display:flex;flex-wrap:wrap}.stack .time .select{flex:1 1 0}.stack #mode{flex:1 0 100%;gap:.6em}
+}
+/* 平板把字放大到一列放不下時，出發／抵達也改到時間上面 */
+@media(min-width:48rem){
+ .stack .time{grid-template-columns:minmax(max-content,1fr) auto minmax(max-content,1fr)}
+ .stack #mode{grid-column:1/-1;border-right:0;border-bottom:2px solid var(--ink)}
 }
 .sheet.flow[open]{display:block;overflow:auto;max-height:94vh;max-height:94dvh}
 .flow .sheetBody{overflow:visible}
@@ -547,10 +557,12 @@ html:has(dialog[open]:not(.inlineGuide)){overflow:hidden}
 .narrow .legFare{align-items:flex-start}
 .narrow .meta{white-space:normal;flex-wrap:wrap}
 @media(max-width:47.99rem){.summary{column-gap:.55rem;padding-right:calc(3.5% + 1.9rem)}.number{min-width:2.55em}}
-/* 寬螢幕的班次表：標題左緣對齊內容左緣。「抵達」用同樣字級的隱形時間撐出一樣的寬度 */
+/* 寬螢幕的班次表：標題和內容都在各欄中間。「出發」「抵達」用同樣字級的隱形時間撐出一樣的寬度 */
 @media(min-width:60rem){
+ .grid{text-align:center}
+ .timing{justify-self:center}
  .thead .timing>span:before{content:"00:00";display:block;height:0;overflow:hidden;visibility:hidden;font-size:clamp(1.2rem,1.94vw,1.58rem);font-weight:800;letter-spacing:-.025em}
- .combo{padding-right:.65rem}
+ .combo{justify-content:center;padding-inline:.35rem}
  .dim .timing b:before{content:"00:00";display:block;height:0;overflow:hidden;visibility:hidden;font-weight:800}
  .sum[data-pad]:before{content:attr(data-pad);visibility:hidden}
 }
@@ -612,15 +624,16 @@ html:has(dialog[open]:not(.inlineGuide)){overflow:hidden}
     <label>抵達站<span class="select"><select id="to" autocomplete="off"></select></span></label>
    </div>
    <div class="fields">
-    <label class="dateF"><span class="cap">搭乘日期</span><span class="calendar"><svg><use href="#calendar"/></svg><span class="select"><select id="day" aria-label="搭乘日期" autocomplete="off"></select></span></span></label>
-    <div class="timeF"><fieldset id="mode" aria-label="搭車時段依哪個時間查詢"><label><input type="radio" name="mode" id="dep" value="dep" autocomplete="off" checked><span>出發時間</span></label><label><input type="radio" name="mode" id="arr" value="arr" autocomplete="off"><span>抵達時間</span></label></fieldset>
-     <div class="time">
-      <span class="select"><select id="lo" aria-label="開始時間" autocomplete="off"></select></span>
+    <label class="dateF"><span class="cap">搭乘日期</span><span class="select"><select id="day" aria-label="搭乘日期" autocomplete="off"></select><span class="show" aria-hidden="true"><svg><use href="#calendar"/></svg><b></b></span></span></label>
+    <div class="timeF"><span class="cap" aria-hidden="true">時間範圍</span>
+     <div class="time" role="group" aria-label="時間範圍">
+      <fieldset id="mode" aria-label="時間範圍依出發或抵達時間計算"><label><input type="radio" name="mode" id="dep" value="dep" autocomplete="off" checked><span>出發</span></label><label><input type="radio" name="mode" id="arr" value="arr" autocomplete="off"><span>抵達</span></label></fieldset>
+      <span class="select"><select id="lo" aria-label="開始時間" autocomplete="off"></select><span class="show" aria-hidden="true"><b></b></span></span>
       <span aria-hidden="true">–</span>
-      <span class="select"><select id="hi" aria-label="結束時間" autocomplete="off"></select></span>
+      <span class="select"><select id="hi" aria-label="結束時間" autocomplete="off"></select><span class="show" aria-hidden="true"><b></b></span></span>
      </div>
     </div>
-    <label class="qtyF"><span class="cap">人數</span><span class="select"><select id="qty" autocomplete="off" aria-label="全票人數"></select></span></label>
+    <label class="qtyF"><span class="cap">人數</span><span class="select"><select id="qty" autocomplete="off" aria-label="全票人數"></select><span class="show" aria-hidden="true"><b></b></span></span></label>
    </div>
    <button class="primary" id="queryButton" type="button" aria-controls="results" aria-describedby="sourceNote error"><svg><use href="#find"/></svg>拼座</button>
   </div>
@@ -639,7 +652,7 @@ html:has(dialog[open]:not(.inlineGuide)){overflow:hidden}
    <p>資料介接「交通部TDX平臺」。</p>
    <p>交通部運輸資料流通服務平臺（TDX），__YEAR__ 年，高鐵每日時刻表、自由座車廂，以及對號座剩餘座位狀態（各相鄰車站區間 Leg，無法取得時改用起訖站區間 OD），API v2。票價依台灣高鐵公告的票價表整理。__FRESH__</p>
    <p>適用<a href="https://data.gov.tw/license/" target="_blank" rel="noopener noreferrer">政府資料開放授權條款第 1 版</a>的開放資料依該條款釋出，使用者遵守各項規定後即可利用。本站自行整理及試算，不代表交通部或台灣高鐵。實際可購票數與價格請至高鐵官網確認。</p>
-   <p>網站版本 3.25.0</p>
+   <p>網站版本 3.26.0</p>
   </details>
   __CONTACT__
  </footer>
@@ -889,7 +902,9 @@ const icon=name=>'<svg aria-hidden="true"><use href="#'+name+'"/></svg>';
 const selected=new Map(),opened=new Set();
 let menuNo=null;
 let q,showing,list=[];
-const field=(key,v)=>{if(key==='mode')$(v).checked=true;else $(key).value=String(v)};
+const field=(key,v)=>{if(key==='mode')$(v).checked=true;else {$(key).value=String(v);showPicked()}};
+// 把選單目前的選項寫到置中的顯示文字上
+const showPicked=()=>{for(const e of document.querySelectorAll('.show')){const o=e.previousElementSibling.selectedOptions[0],t=e.querySelector('b'),v=o?o.text:'';if(t.textContent!==v)t.textContent=v}};
 const modeNow=()=>document.querySelector('[name=mode]:checked')?.value;
 const dayTitle=d=>d.slice(5).replace('-','/')+'（'+'日一二三四五六'[new Date(d+'T00:00:00Z').getUTCDay()]+'）';
 const dates=[...new Set((document.body.dataset.dates||'').split(',').filter(validDate))].sort();
@@ -976,6 +991,7 @@ function syncClock(reset=false){
   invalidate();resetButton();announce('');sourceNote('');
   $('results').hidden=true;$('results').replaceChildren();
   for(const id of ['lo','hi'])$(id).innerHTML=choice('','—');
+  showPicked();
   const reason='目前沒有可查詢的日期，請稍後重新整理。';
   showError(reason+'無法判斷是否售完，請至高鐵官網查詢。',true);return;
  }
@@ -995,7 +1011,7 @@ function formChanged(e){
  shared=null;
  // 條件改了就拿掉網址裡的舊條件，重新整理時才不會跳回去
  if(LINK.test(location.hash))try{history.replaceState(null,'',location.pathname+location.search)}catch{/* 不影響查詢 */}
- invalidate();showError('');resetButton();
+ invalidate();showError('');resetButton();showPicked();
  $('results').hidden=true;$('results').replaceChildren();
  if(!eligible.length){syncClock(true);return}
  const id=e?.target?.id;
@@ -1538,6 +1554,7 @@ $('swapRoute').onclick=()=>{let a=$('from').value;field('from',$('to').value);fi
 $('queryButton').addEventListener('click',()=>runSearch());
 window.addEventListener('hashchange',openShared);
 $('query').addEventListener('change',formChanged);
+$('query').addEventListener('input',showPicked);
 function initialForm(){
  invalidate();
  for(const [key,value] of Object.entries({from:'0',to:'B',mode:'dep',qty:2}))field(key,value);
@@ -1563,6 +1580,7 @@ function showAge(){
 }
 // 量實際字寬：一列放不下 22 個字，就把乘車明細改成較窄的排法（手機放大字體時也適用）
 function measure(){
+ showPicked();
  const ten=$('ruler').getBoundingClientRect().width;
  if(ten)$('app').classList.toggle('tight',document.querySelector('main').clientWidth/(ten/10)<22);
  if(ten)$('app').classList.toggle('narrow',document.querySelector('main').clientWidth/(ten/10)<16);
