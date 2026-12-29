@@ -99,7 +99,7 @@ function enlarge(ratio) {
 function inspect(width) {
   const bad = new Set(), seen = e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
   const label = e => e.id || String(e.className).split(' ')[0] || e.tagName.toLowerCase();
-  for (const e of document.querySelectorAll('button,.amount,.badge,.number,.timing,.legFare,.places,.compact'))
+  for (const e of document.querySelectorAll('button,#mode span,.amount,.badge,.number,.timing,.legFare,.places,.compact'))
     if (seen(e) && e.clientWidth && e.scrollWidth > e.clientWidth + 2) bad.add('文字超出：' + label(e));
   const pen = document.createElement('canvas').getContext('2d');
   for (const e of document.querySelectorAll('#app select')) {
@@ -118,7 +118,7 @@ function inspect(width) {
       }));
     }
   };
-  cross('.summary', '.number,.timing,.amount,.toggle,.badge,.risk,.changes,.mobileDuration,.mobileQty');
+  cross('.timeHead', ':scope>span,#mode span'); cross('.summary', '.number,.timing,.amount,.toggle,.badge,.risk,.changes,.mobileDuration,.mobileQty');
   cross('.leg', '.places strong,.badge,.legMoney,.risk'); cross('.planHead', '.compact,strong'); cross('.cheaper', 'b,span'); cross('.helpLink', 'button,a');
   for (const e of document.querySelectorAll('.places strong,.badge,.amount')) if (seen(e) && e.offsetHeight > parseFloat(getComputedStyle(e).fontSize) * 2.7) bad.add('不該拆行：' + label(e));
   if (document.documentElement.scrollWidth > width + 1) bad.add('整頁可以左右滑動');
@@ -159,6 +159,9 @@ for (const engine of ENGINES) {
       await page.click('#agree');
       expect(!(await page.isVisible('#gate')), '確認後聲明沒有關閉');
       await look('首頁');
+      // 出發／抵達直接點選：點了要換過去，兩個都要好按（手機至少 44 高）
+      for (const m of ['arr', 'dep']) { await hit(page.locator(`#mode label:has(#${m})`)); expect(await page.isChecked('#' + m), '出發／抵達點了沒有換'); }
+      if (phone) expect(await page.evaluate(() => [...document.querySelectorAll('#mode label')].every(l => { const r = l.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; return [-21, 21].every(d => l.contains(document.elementFromPoint(x, y + d))); })), '出發／抵達按鈕太矮，不好按');
       const day = await page.$$eval('#day option', o => o[2].value);
       await page.selectOption('#day', day); await page.selectOption('#lo', '10:00'); await page.selectOption('#hi', '13:00'); await page.selectOption('#qty', '10');
       for (const [from, to] of [['0', 'B'], ['B', '1']]) {
