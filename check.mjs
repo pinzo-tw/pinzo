@@ -162,6 +162,7 @@ for (const engine of ENGINES) {
       // 出發／抵達直接點選：點了要換過去，兩個都要好按（手機至少 44 高）
       for (const m of ['arr', 'dep']) { await hit(page.locator(`#mode label:has(#${m})`)); expect(await page.isChecked('#' + m), '出發／抵達點了沒有換'); }
       if (phone) expect(await page.evaluate(() => [...document.querySelectorAll('#mode label')].every(l => { const r = l.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; return [-21, 21].every(d => l.contains(document.elementFromPoint(x, y + d))); })), '出發／抵達按鈕太矮，不好按');
+      if (phone && zoom === 1 && width >= 360) expect(!(await page.$('.fields.stack')), '一般字級時，日期和人數被拆成兩列');
       const day = await page.$$eval('#day option', o => o[2].value);
       await page.selectOption('#day', day); await page.selectOption('#lo', '10:00'); await page.selectOption('#hi', '13:00'); await page.selectOption('#qty', '10');
       for (const [from, to] of [['0', 'B'], ['B', '1']]) {
