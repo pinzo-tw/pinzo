@@ -189,6 +189,19 @@ for (const engine of ENGINES) {
       for (const m of ['arr', 'dep']) { await hit(page.locator(`#mode label:has(#${m})`)); expect(await page.isChecked('#' + m), '出發／抵達點了沒有換'); }
       if (phone) expect(await page.evaluate(() => [...document.querySelectorAll('#mode label')].every(l => { const r = l.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; return [-21, 21].every(d => l.contains(document.elementFromPoint(x, y + d))); })), '出發／抵達按鈕太矮，不好按');
       if (phone && zoom === 1 && width >= 360) expect(!(await page.$('.fields.stack')), '一般字級時，日期和人數被拆成兩列');
+      // 用滑鼠的電腦：選單拉開後選項置中、目前選的看得到、不超出畫面，按 Esc 會關。不支援的瀏覽器用系統選單，略過
+      if (!phone && await page.evaluate(() => getComputedStyle(document.querySelector('#lo')).appearance === 'base-select')) for (const id of ['from', 'to', 'day', 'lo', 'hi', 'qty']) {
+        await page.click('#' + id); await page.waitForTimeout(100);
+        const wrong = await page.evaluate(id => {
+          const s = document.querySelector('#' + id), now = s.selectedOptions[0], c = now.getBoundingClientRect(), b = s.getBoundingClientRect(), bad = [];
+          if (![...s.options].every(o => { const g = document.createRange(); g.selectNodeContents(o); const t = g.getBoundingClientRect(); return Math.abs(t.left + t.right - b.left - b.right) < 4; })) bad.push('選項沒有置中');
+          if (c.top < 0 || c.bottom > innerHeight || document.elementFromPoint((c.left + c.right) / 2, (c.top + c.bottom) / 2) !== now) bad.push('看不到目前選的項目');
+          return bad;
+        }, id);
+        await page.keyboard.press('Escape'); await page.waitForTimeout(60);
+        if (await page.evaluate(id => document.querySelector('#' + id + ' option').getBoundingClientRect().height > 0, id)) wrong.push('按 Esc 沒有關');
+        for (const x of wrong) expect(false, '拉開的選單 ' + id + '：' + x);
+      }
       const day = await page.$$eval('#day option', o => o[2].value);
       await page.selectOption('#day', day); await page.selectOption('#lo', '10:00'); await page.selectOption('#hi', '13:00'); await page.selectOption('#qty', '10');
       for (const [from, to] of [['0', 'B'], ['B', '1']]) {
