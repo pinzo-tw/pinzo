@@ -460,6 +460,9 @@ html:has(dialog[open]:not(.inlineGuide)){overflow:hidden}
 #qaStatus[data-pass="yes"]{color:var(--ok)}
 #qaSummary{white-space:pre-wrap;background:var(--tint);padding:.6rem;-webkit-user-select:all;user-select:all}
 #ageText{white-space:nowrap}
+.narrow #ageText{white-space:normal}
+#swapRoute{max-width:100%}
+.narrow .network{display:none}
 @media(max-width:48rem){.unofficial .comma{display:none}.unofficial .official{display:block}}
 .unofficial{margin:0 0 14px;padding:10px 0 10px 12px;border-left:4px solid var(--orange);background:var(--paper);font-size:14px;line-height:1.6}
 .banner{margin:0 0 14px;padding:10px 14px;border:2px solid var(--orange);background:var(--paper);font-size:14px;line-height:1.6}
@@ -513,7 +516,8 @@ html:has(dialog[open]:not(.inlineGuide)){overflow:hidden}
 .grid{grid-template-columns:12% 28% 27% 12% 15% 6%}
 .pick{width:auto}
 .pick .compact{padding-right:2.3em;white-space:nowrap}
-#ruler{position:absolute;visibility:hidden;white-space:nowrap;font-size:1rem;pointer-events:none}
+#ruler,#pen{position:absolute;left:0;top:0;visibility:hidden;white-space:nowrap;font-size:1rem;pointer-events:none}
+#pen{overflow:hidden;max-width:none}
 .time{display:flex;flex-wrap:wrap;height:auto;min-height:2.875rem}
 .time .select{flex:1 1 0;min-width:max-content}
 .time .select:first-child{flex:none;width:auto}
@@ -553,6 +557,21 @@ html:has(dialog[open]:not(.inlineGuide)){overflow:hidden}
  .leg,.legs:not(.track) .leg{grid-template-columns:1fr auto}
 }
 @media(max-width:18.99rem){.fields{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:47.99rem){
+ .fields.stack{grid-template-columns:minmax(0,1fr);grid-template-areas:"date" "qty" "time"}
+ .stack .qtyF{padding-left:.15rem;border-left:0}
+ .stack .qtyF .select{justify-self:start}
+ .stack .time{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:.12em}
+ .stack .time .select:not(:first-child) select{padding-right:.7em}
+ .stack .time.overnightRange{grid-template-columns:minmax(0,1fr)}
+ .stack .time.overnightRange>span[aria-hidden]{display:none}
+ .stack .time .select:first-child{grid-column:1/-1;justify-self:start}
+}
+.sheet.flow[open]{display:block;overflow:auto;max-height:94vh;max-height:94dvh}
+.flow .sheetBody{overflow:visible}
+.narrow .leg,.narrow .legs:not(.track) .leg{display:flex;flex-wrap:wrap}
+.narrow .legFare{align-items:flex-start}
+.narrow .meta{white-space:normal;flex-wrap:wrap}
 @media(max-width:47.99rem){.summary{column-gap:.55rem;padding-right:calc(3.5% + 1.9rem)}.number{min-width:2.55em}}
 </style>
 </head>
@@ -629,7 +648,7 @@ html:has(dialog[open]:not(.inlineGuide)){overflow:hidden}
  <div id="notice" role="status" aria-live="polite" aria-atomic="true"></div>
  <div class="srOnly" id="resultAlert" role="status" aria-live="polite" aria-atomic="true"></div>
  <section id="results" aria-label="查詢結果" aria-describedby="sourceNote" tabindex="-1" hidden></section>
-  <span id="ruler" aria-hidden="true">國國國國國國國國國國</span>
+  <span id="ruler" aria-hidden="true">國國國國國國國國國國</span><span id="pen" aria-hidden="true">南港</span>
  <footer>
   <p id="queryInfo"></p>
   <p class="helpLink"><button type="button" id="showTerms" aria-haspopup="dialog">使用說明與聲明</button>__FEEDBACK__</p>
@@ -638,7 +657,7 @@ html:has(dialog[open]:not(.inlineGuide)){overflow:hidden}
    <p>資料介接「交通部TDX平臺」。</p>
    <p>交通部運輸資料流通服務平臺（TDX），__YEAR__ 年，高鐵每日時刻表、自由座車廂，以及對號座剩餘座位狀態（各相鄰車站區間 Leg，無法取得時改用起訖站區間 OD），API v2。票價依台灣高鐵公告的票價表整理。__FRESH__</p>
    <p>適用<a href="https://data.gov.tw/license/" target="_blank" rel="noopener noreferrer">政府資料開放授權條款第 1 版</a>的開放資料依該條款釋出，使用者遵守各項規定後即可利用。本站自行整理及試算，不代表交通部或台灣高鐵。實際可購票數與價格請至高鐵官網確認。</p>
-   <p>網站版本 3.21.1</p>
+   <p>網站版本 3.21.2</p>
   </details>
   __CONTACT__
  </footer>
@@ -1169,7 +1188,7 @@ const gateKeeper=(()=>{
   $('agree').textContent=review?'關閉':'我已閱讀並了解';
   if(modal)gate.showModal();
   else{gate.setAttribute('open','');gate.classList.add('inlineGuide');$('app').hidden=true}
-  $('gateBody').scrollTop=0;$('gateTitle').focus({preventScroll:true});
+  measure();gate.scrollTop=0;$('gateBody').scrollTop=0;$('gateTitle').focus({preventScroll:true});
  }
  function hide(){
   if(!shown)return;
@@ -1561,9 +1580,31 @@ function showAge(){
 function measure(){
  const ten=$('ruler').getBoundingClientRect().width;
  if(ten)$('app').classList.toggle('tight',document.querySelector('main').clientWidth/(ten/10)<22);
+ if(ten)$('app').classList.toggle('narrow',document.querySelector('main').clientWidth/(ten/10)<16);
+ // 日期和人數放不進同一列，就各自一列
+ const fields=document.querySelector('.fields');
+ fields.classList.remove('stack');
+ fields.classList.toggle('stack',fields.scrollWidth>fields.clientWidth+1);
+ // 站名比欄位寬，就把兩個站名一起縮到剛好放得下（用 em，手機另外放大文字時也準）
+ const names=[$('from'),$('to')],pen=$('pen');
+ names.forEach(e=>{e.style.fontSize=''});
+ const fit=Math.min(...names.map(e=>{
+  const s=getComputedStyle(e),size=parseFloat(s.fontSize);
+  pen.style.font=s.fontWeight+' 100px '+s.fontFamily;
+  const px=parseFloat(getComputedStyle(pen).fontSize),wide=pen.getBoundingClientRect().width/px*size+parseFloat(s.letterSpacing)*2;
+  const mark=getComputedStyle(e.parentElement,'::after'),gap=parseFloat(mark.right)+parseFloat(mark.width)*1.3;
+  return e.clientWidth?Math.min((e.clientWidth-parseFloat(s.paddingLeft)-gap)/wide,(e.clientWidth-parseFloat(s.paddingLeft))/(wide+parseFloat(s.paddingRight))):1;
+ }));
+ if(fit<1)names.forEach(e=>{e.style.fontSize=parseFloat(getComputedStyle(e).fontSize)*fit*.98/parseFloat(getComputedStyle(e.parentElement).fontSize)+'em'});
+ // 視窗太矮，中間剩不到三成高度，就讓整個聲明一起捲動
+ const gate=$('gate'),body=$('gateBody');
+ gate.classList.remove('flow');
+ gate.classList.toggle('flow',gate.open&&body.scrollHeight>body.clientHeight+1&&body.clientHeight<innerHeight*.3);
 }
 measure();
 window.addEventListener('resize',measure);
+// 開著網頁時才改字體大小，不一定會觸發 resize，所以另外看尺字寬度
+if(window.ResizeObserver)new ResizeObserver(measure).observe($('ruler'));
 showAge();
 setInterval(()=>{if(!document.hidden){syncClock();showAge()}},1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){syncClock();poll()}});

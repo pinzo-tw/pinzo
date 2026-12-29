@@ -11,7 +11,7 @@ const playwright = createRequire(import.meta.url)('playwright');
 
 const ENGINES = (process.argv[2] || 'chromium,webkit').split(',');
 const NAMES = {chromium: 'Chrome 核心', webkit: 'Safari 核心'};
-const PHONES = [320, 360, 375, 390, 430], PHONE_ZOOM = [1, 1.15, 1.27, 1.4];
+const PHONES = [320, 360, 375, 390, 430], PHONE_ZOOM = [1, 1.15, 1.27, 1.4, 1.5, 2];
 const WIDE = [[768, 1], [768, 1.15], [1280, 1], [1280, 1.15]];
 
 // ---- 假的 TDX：虛構班次，座位狀態刻意混合有座、有限、無座 ----
@@ -85,15 +85,17 @@ const [web, url] = await listen(async (q, r) => {
 }
 
 // ---- 在網頁裡執行：放大字體、找出版面問題 ----
+// 和 Android 手機在 App 內放大文字的方式相同：只有文字變大，欄位和間距不變。改的是樣式表，之後才出現的內容也會一起放大
 function enlarge(ratio) {
-  // 每次都先還原再量原本的字級，重複執行也只會放大一次
-  const els = [...document.querySelectorAll('body *')];
-  els.forEach(e => { if (e.dataset.enlarged) e.style.removeProperty('font-size'); });
-  const size = els.map(e => parseFloat(getComputedStyle(e).fontSize));
-  els.forEach((e, i) => { e.dataset.enlarged = 1; e.style.setProperty('font-size', size[i] * ratio + 'px', 'important'); });
+  if (window.enlarged) return; window.enlarged = true;
+  const walk = rules => { for (const r of rules) {
+    if (r.cssRules && !r.style) walk(r.cssRules);
+    if (r.style?.fontSize) r.style.setProperty('font-size', r.style.fontSize.replace(/(\d*\.?\d+)(rem|px|vw|vh|dvh)/g, (all, n, unit) => n * ratio + unit), r.style.getPropertyPriority('font-size'));
+  } };
+  for (const sheet of document.styleSheets) walk(sheet.cssRules);
   dispatchEvent(new Event('resize'));
 }
-function inspect() {
+function inspect(width) {
   const bad = new Set(), seen = e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
   const label = e => e.id || String(e.className).split(' ')[0] || e.tagName.toLowerCase();
   for (const e of document.querySelectorAll('button,.amount,.badge,.number,.timing,.legFare,.places,.compact'))
@@ -118,7 +120,7 @@ function inspect() {
   cross('.summary', '.number,.timing,.amount,.toggle,.badge,.risk,.changes,.mobileDuration,.mobileQty');
   cross('.leg', '.places strong,.badge,.legMoney,.risk'); cross('.planHead', '.compact,strong'); cross('.cheaper', 'b,span'); cross('.helpLink', 'button,a');
   for (const e of document.querySelectorAll('.places strong,.badge,.amount')) if (seen(e) && e.offsetHeight > parseFloat(getComputedStyle(e).fontSize) * 2.7) bad.add('不該拆行：' + label(e));
-  if (document.documentElement.scrollWidth > innerWidth + 1) bad.add('整頁可以左右滑動');
+  if (document.documentElement.scrollWidth > width + 1) bad.add('整頁可以左右滑動');
   return [...bad];
 }
 
@@ -143,14 +145,17 @@ for (const engine of ENGINES) {
     page.on('pageerror', e => found.push('程式錯誤：' + e.message));
     // 計次服務不屬於版面檢查，不連出去
     await page.route(u => u.origin !== url, r => r.abort());
-    const look = async where => { if (zoom !== 1) await page.evaluate(enlarge, zoom); found.push(...(await page.evaluate(inspect)).map(x => where + '　' + x)); };
+    const look = async where => { if (zoom !== 1) await page.evaluate(enlarge, zoom); found.push(...(await page.evaluate(inspect, width)).map(x => where + '　' + x)); };
     const expect = (ok, text) => { if (!ok) found.push('功能：' + text); };
     try {
       await page.goto(url);
       expect(await page.isVisible('#gate'), '進站沒有出現聲明');
       expect(!/__[A-Z_]+__/.test(await page.content()), '網頁有沒填好的內容');
       expect(!(await page.isVisible('#howTo')), '每天第一次的聲明不該出現使用說明');
-      await look('聲明'); await page.click('#agree');
+      await look('聲明');
+      // 字放很大時，聲明和按鈕仍要完整留在畫面寬度內，捲得到也按得到
+      expect(await page.evaluate(w => { const b = document.querySelector('#agree'); b.scrollIntoView({block: 'nearest'}); const r = b.getBoundingClientRect(); return r.left >= 0 && r.right <= w + 1 && r.top >= 0 && r.bottom <= innerHeight + 1 && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === b; }, width), '按不到「我已閱讀並了解」');
+      await page.click('#agree');
       expect(!(await page.isVisible('#gate')), '確認後聲明沒有關閉');
       await look('首頁');
       const day = await page.$$eval('#day option', o => o[2].value);
