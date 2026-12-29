@@ -79,6 +79,7 @@ const [web, url] = await listen(async (q, r) => {
   for (const t of ['拼座是什麼？', '什麼時候用得到？', '有什麼限制？']) if (!text.includes(t)) bad.push('原始檔沒有「' + t + '」');
   const meta = n => raw.match(new RegExp(`<meta (?:name|property)="${n}" content="([^"]+)"`))?.[1] || '';
   if (!meta('description') || meta('description') !== meta('og:description')) bad.push('搜尋簡介和分享簡介不同');
+  if (meta('google-site-verification') !== 'm0_hUfvQbyKnccN_QzXAa_0J69_1AwkdQsdas1F_nfU') bad.push('Google 擁有權驗證碼不見了或被改過');
   const pic = await fetch(url + '/' + meta('og:image').split('/').pop()), b = Buffer.from(await pic.arrayBuffer());
   if (!meta('og:image').startsWith(meta('og:url')) || !pic.ok || b.subarray(1, 4).toString() !== 'PNG' || b.readUInt32BE(16) !== 1200 || b.readUInt32BE(20) !== 630) bad.push('分享預覽圖不存在或尺寸不對');
   if (bad.length) { console.log('給搜尋和分享用的內容有問題：' + bad.join('、')); if (process.env.GITHUB_ACTIONS) console.log('::error::給搜尋和分享用的內容有問題，網站維持上一版'); process.exit(1); }
