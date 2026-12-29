@@ -83,8 +83,6 @@ footer{display:grid;gap:.4rem;color:var(--muted);font-size:.875rem;padding:1rem 
 .table{border-bottom:3px solid}
 .grid{display:grid;align-items:center;width:100%;grid-template-columns:13% 29% 28% 13% 11% 6%;padding-inline:3%;text-align:left}
 .thead{background:var(--ink);color:var(--paper);min-height:2.85rem;font-size:.9375rem;font-weight:700}
-.center,.changes{text-align:center}
-.right,.amount{text-align:right}
 .summary{position:relative;min-height:4.55rem;padding-block:1rem;row-gap:.45rem}
 .train+.train{border-top:2px solid}
 .train.open{position:relative}
@@ -468,26 +466,28 @@ html:has(dialog[open]:not(.inlineGuide)){overflow:hidden}
 .badge{padding-inline:.35em;flex:none}
 .summary .amount{min-width:max-content}
 .meta{display:contents}
-.grid{grid-template-columns:12% 28% 27% 12% 15% 6%}
+.grid{grid-template-columns:11% 26.5% 29.5% 13% 15% 5%}
 .pick{width:auto}
 .pick .compact{padding-right:2.3em;white-space:nowrap}
 #ruler,#pen{position:absolute;left:0;top:0;visibility:hidden;white-space:nowrap;font-size:1rem;pointer-events:none}
 #pen{overflow:hidden;max-width:none}
 /* 日期、時段、人數：同一種欄位框、字級和箭頭位置，標題也同一個大小 */
-.fields{--value:clamp(1.25rem,1.6vw,1.5rem);grid-template-columns:minmax(max-content,30fr) minmax(max-content,50fr) minmax(max-content,20fr);gap:.8rem clamp(1rem,2.4vw,2.25rem);align-items:end;padding:.85rem 2% 1.05rem}
+.fields{--value:clamp(1.25rem,1.6vw,1.5rem);--inset:.5;grid-template-columns:minmax(max-content,30fr) minmax(max-content,50fr) minmax(max-content,20fr);gap:.8rem clamp(1rem,2.4vw,2.25rem);align-items:end;padding:.85rem 2% 1.05rem}
 .pair label,.fields>label,.timeF{display:grid;min-width:0;font-weight:800;font-size:clamp(1rem,1.32vw,1.125rem);line-height:1.3}
 .fields>label,.timeF{gap:.4rem}
 .pair label{gap:.1rem}
 .fields .select{display:flex;align-items:center;min-width:max-content;border:2px solid;border-radius:4px;font-size:var(--value)}
 .fields select{min-height:2.75rem;padding:0 1.6em 0 .5em;letter-spacing:-.02em}
 .fields .select:after{right:.6em;width:.42em;height:.42em}
+/* 標題的左緣對齊框內文字的開頭：外框 2px＋內距 */
+.cap,#mode{padding-left:calc(2px + var(--value)*var(--inset))}
 .calendar{position:relative;display:block;font-size:var(--value)}
-.calendar svg{position:absolute;left:.5em;top:50%;z-index:1;width:1.05em;height:1.05em;stroke-width:2.5;transform:translateY(-50%);pointer-events:none}
+.calendar svg{position:absolute;left:calc(.5em + 2px);top:50%;z-index:1;width:1.05em;height:1.05em;stroke-width:2.5;transform:translateY(-50%);pointer-events:none}
 .calendar select{padding-left:1.95em}
 .time{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem .5rem;font-size:var(--value)}
 .time .select{flex:1 1 0}
 /* 出發時間／抵達時間：直接點選，同時是這一欄的標題。兩個字的粗細相同才會對齊，選中的靠圓點和深色分辨。可以按的範圍往外多一圈 */
-#mode{display:flex;flex-wrap:wrap;gap:1.2rem 1.1rem;min-width:0;margin:0;padding:0;border:0}
+#mode{display:flex;flex-wrap:wrap;gap:1.2rem 1.1rem;min-width:0;margin:0;padding-block:0;padding-right:0;border:0}
 #mode label{position:relative;display:block;cursor:pointer}
 #mode label:before{content:"";position:absolute;inset:-.85rem 0 -.85rem -.5rem;z-index:1}
 #mode input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer;appearance:none;-webkit-appearance:none}
@@ -535,7 +535,7 @@ html:has(dialog[open]:not(.inlineGuide)){overflow:hidden}
  .leg,.legs:not(.track) .leg{grid-template-columns:1fr auto}
 }
 @media(max-width:47.99rem){
- .fields.stack{--value:1rem;grid-template-columns:minmax(0,1fr);grid-template-areas:"date" "qty" "time"}
+ .fields.stack{--value:1rem;--inset:.35;grid-template-columns:minmax(0,1fr);grid-template-areas:"date" "qty" "time"}
  .stack select,.stack .calendar select{padding:0 1.2em 0 .35em}
  .stack .select:after{right:.4em}
  .stack .calendar svg{display:none}
@@ -547,6 +547,13 @@ html:has(dialog[open]:not(.inlineGuide)){overflow:hidden}
 .narrow .legFare{align-items:flex-start}
 .narrow .meta{white-space:normal;flex-wrap:wrap}
 @media(max-width:47.99rem){.summary{column-gap:.55rem;padding-right:calc(3.5% + 1.9rem)}.number{min-width:2.55em}}
+/* 寬螢幕的班次表：標題左緣對齊內容左緣。「抵達」用同樣字級的隱形時間撐出一樣的寬度 */
+@media(min-width:60rem){
+ .thead .timing>span:before{content:"00:00";display:block;height:0;overflow:hidden;visibility:hidden;font-size:clamp(1.2rem,1.94vw,1.58rem);font-weight:800;letter-spacing:-.025em}
+ .combo{padding-right:.65rem}
+ .dim .timing b:before{content:"00:00";display:block;height:0;overflow:hidden;visibility:hidden;font-weight:800}
+ .sum[data-pad]:before{content:attr(data-pad);visibility:hidden}
+}
 /* 目前只剩自由座的班次 */
 .dim .number,.dim .timing,.dim .line,.dim .amount,.dim .meta,.dim .changes,.dim .toggle{color:#706e67}
 .dim .number,.dim .timing b,.dim .amount{font-weight:600}
@@ -605,7 +612,7 @@ html:has(dialog[open]:not(.inlineGuide)){overflow:hidden}
     <label>抵達站<span class="select"><select id="to" autocomplete="off"></select></span></label>
    </div>
    <div class="fields">
-    <label class="dateF">搭乘日期<span class="calendar"><svg><use href="#calendar"/></svg><span class="select"><select id="day" aria-label="搭乘日期" autocomplete="off"></select></span></span></label>
+    <label class="dateF"><span class="cap">搭乘日期</span><span class="calendar"><svg><use href="#calendar"/></svg><span class="select"><select id="day" aria-label="搭乘日期" autocomplete="off"></select></span></span></label>
     <div class="timeF"><fieldset id="mode" aria-label="搭車時段依哪個時間查詢"><label><input type="radio" name="mode" id="dep" value="dep" autocomplete="off" checked><span>出發時間</span></label><label><input type="radio" name="mode" id="arr" value="arr" autocomplete="off"><span>抵達時間</span></label></fieldset>
      <div class="time">
       <span class="select"><select id="lo" aria-label="開始時間" autocomplete="off"></select></span>
@@ -613,7 +620,7 @@ html:has(dialog[open]:not(.inlineGuide)){overflow:hidden}
       <span class="select"><select id="hi" aria-label="結束時間" autocomplete="off"></select></span>
      </div>
     </div>
-    <label class="qtyF">人數<span class="select"><select id="qty" autocomplete="off" aria-label="全票人數"></select></span></label>
+    <label class="qtyF"><span class="cap">人數</span><span class="select"><select id="qty" autocomplete="off" aria-label="全票人數"></select></span></label>
    </div>
    <button class="primary" id="queryButton" type="button" aria-controls="results" aria-describedby="sourceNote error"><svg><use href="#find"/></svg>拼座</button>
   </div>
@@ -632,7 +639,7 @@ html:has(dialog[open]:not(.inlineGuide)){overflow:hidden}
    <p>資料介接「交通部TDX平臺」。</p>
    <p>交通部運輸資料流通服務平臺（TDX），__YEAR__ 年，高鐵每日時刻表、自由座車廂，以及對號座剩餘座位狀態（各相鄰車站區間 Leg，無法取得時改用起訖站區間 OD），API v2。票價依台灣高鐵公告的票價表整理。__FRESH__</p>
    <p>適用<a href="https://data.gov.tw/license/" target="_blank" rel="noopener noreferrer">政府資料開放授權條款第 1 版</a>的開放資料依該條款釋出，使用者遵守各項規定後即可利用。本站自行整理及試算，不代表交通部或台灣高鐵。實際可購票數與價格請至高鐵官網確認。</p>
-   <p>網站版本 3.24.0</p>
+   <p>網站版本 3.25.0</p>
   </details>
   __CONTACT__
  </footer>
@@ -1415,7 +1422,7 @@ function current(t){return t.options.find(x=>x.sig===selected.get(t.no))||t.opti
 function timeCell(minutes){
  return '<b>'+(minutes>=1440?'<small class="dayMarker">次日</small>':'')+hm(minutes)+'</b>';
 }
-function card(t){
+function card(t,pad=''){
  // 沒有對號座可搭、只能全程自由座的班次：留在時間順序裡，字變淡；點開或改選其他搭配就恢復
  const p=current(t),open=opened.has(t.no),freeOnly=t.freeOnly&&p===t.options[0];
  return `<article class="train${open?' open':freeOnly?' dim':''}" id="t${t.no}">
@@ -1430,7 +1437,7 @@ function card(t){
   <span class="mobileQty">${q.qty} 人</span>
   </span>
  </span>
- <span class="amount"><small>約 NT$</small> ${p.total.toLocaleString('en-US')}</span>
+ <span class="amount"><small>約 NT$</small> <span class="sum"${pad?' data-pad="'+pad+'"':''}>${p.total.toLocaleString('en-US')}</span></span>
  <span class="toggle">${icon('down')}</span>
  </button>${open?detail(t,p):''}</article>`;
 }
@@ -1440,7 +1447,8 @@ function render(){
  const stopped=showing.alert==='stop'&&showing.date===taiwan(Date.now()).slice(0,10);
  const {report,unsure,pure,none,matches}=findPlans(stopped?[]:normalize(showing),q);
  list=[...report,...pure,...unsure,...none];
- const table=items=>'<div class="table"><div class="grid thead"><span>車次</span><span class="timeth">出發　 /　 抵達</span><span>座位搭配</span><span class="center">換座</span><span class="right">'+q.qty+' 人合計</span><span></span></div>'+items.map(card).join('')+'</div>';
+ // 金額對齊：「約 NT$」同一個開頭、數字同一個結尾，位數少的在中間補看不見的字
+ const table=items=>{const cost=t=>current(t).total.toLocaleString('en-US'),wide=Math.max(...items.map(t=>cost(t).length)),pad=t=>'0,000,000'.slice(0,wide-cost(t).length);return '<div class="table"><div class="grid thead"><span>車次</span><span class="timing"><span>出發</span><span>抵達</span></span><span>座位搭配</span><span>換座</span><span>'+q.qty+' 人合計</span><span></span></div>'+items.map(t=>card(t,pad(t))).join('')+'</div>'};
  let out='';
  $('queryInfo').textContent=`票況時間 ${showing.stamp}，票價以成人全票估算。`;
  for(const t of pure)t.freeOnly=true;

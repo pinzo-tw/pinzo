@@ -122,6 +122,26 @@ function inspect(width) {
   cross('.leg', '.places strong,.badge,.legMoney,.risk'); cross('.planHead', '.compact,strong'); cross('.cheaper', 'b,span'); cross('.helpLink', 'button,a');
   for (const e of document.querySelectorAll('.places strong,.badge,.amount')) if (seen(e) && e.offsetHeight > parseFloat(getComputedStyle(e).fontSize) * 2.7) bad.add('不該拆行：' + label(e));
   if (document.documentElement.scrollWidth > width + 1) bad.add('整頁可以左右滑動');
+  // 標題左緣要對齊下面內容的左緣；選單的內容從外框加內距的位置開始
+  const text = e => { const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT, n => n.data.trim() && !n.parentElement.closest('.dayMarker') ? 1 : 3), g = document.createRange(); g.selectNodeContents(w.nextNode()); return g.getBoundingClientRect(); };
+  const inner = e => e.getBoundingClientRect().left + parseFloat(getComputedStyle(e).paddingLeft), icon = document.querySelector('.calendar svg');
+  const same = (what, x, y) => { if (Math.abs(x - y) > 2) bad.add(`標題沒有對齊：${what}差 ${Math.round(x - y)}`); };
+  same('搭乘日期', text(document.querySelector('.dateF .cap')).left, seen(icon) ? icon.getBoundingClientRect().left : inner(document.querySelector('#day')));
+  same('人數', text(document.querySelector('.qtyF .cap')).left, inner(document.querySelector('#qty')));
+  same('時間', document.querySelector('#mode span').getBoundingClientRect().left, inner(document.querySelector('#lo')));
+  for (const table of document.querySelectorAll('.table')) {
+    const head = table.querySelector('.thead'); if (!head || !seen(head)) continue;
+    const [no, , combo, changes, amount] = head.children, [dep, arr] = head.querySelectorAll('.timing>span'), ends = [];
+    for (const t of table.querySelectorAll('.train')) {
+      const b = t.querySelectorAll('.timing b'), c = text(t.querySelector('.changes')), m = text(t.querySelector('.amount'));
+      same('車次', text(no).left, text(t.querySelector('.number')).left); same('出發', text(dep).left, text(b[0]).left); same('抵達', text(arr).left, text(b[1]).left);
+      same('座位搭配', text(combo).left, t.querySelector('.badge').getBoundingClientRect().left); same('換座', text(changes).left, c.left); same('合計', text(amount).left, m.left);
+      ends.push(text(t.querySelector('.sum')).right);
+      const g = document.createRange(); g.selectNodeContents(t.querySelector('.changes')); if (m.left - g.getBoundingClientRect().right < 6) bad.add('換座和金額太擠');
+      for (const r of t.querySelectorAll('.combo .risk,.combo .onlyFree,.combo .badge')) if (seen(r) && c.left - r.getBoundingClientRect().right < 6) bad.add('座位搭配和換座太擠');
+    }
+    if (Math.max(...ends) - Math.min(...ends) > 3) bad.add('金額的個位數沒有對齊');
+  }
   return [...bad];
 }
 
