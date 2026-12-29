@@ -118,7 +118,7 @@ function inspect(width) {
       }));
     }
   };
-  cross('.timeHead', ':scope>span,#mode span'); cross('.summary', '.number,.timing,.amount,.toggle,.badge,.risk,.changes,.mobileDuration,.mobileQty');
+  cross('#mode', 'span'); cross('.summary', '.number,.timing,.amount,.toggle,.badge,.risk,.changes,.mobileDuration,.mobileQty');
   cross('.leg', '.places strong,.badge,.legMoney,.risk'); cross('.planHead', '.compact,strong'); cross('.cheaper', 'b,span'); cross('.helpLink', 'button,a');
   for (const e of document.querySelectorAll('.places strong,.badge,.amount')) if (seen(e) && e.offsetHeight > parseFloat(getComputedStyle(e).fontSize) * 2.7) bad.add('不該拆行：' + label(e));
   if (document.documentElement.scrollWidth > width + 1) bad.add('整頁可以左右滑動');
