@@ -1,0 +1,110 @@
+name: 量測 TDX 更新頻率（暫時）
+on:
+  push:
+    branches: [claude/measure]
+permissions:
+  contents: read
+concurrency:
+  group: measure
+  cancel-in-progress: true
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - run: node measure.mjs probe
+        env:
+          TDX_CLIENT_ID: ${{ secrets.TDX_CLIENT_ID }}
+          TDX_CLIENT_SECRET: ${{ secrets.TDX_CLIENT_SECRET }}
+      - uses: actions/upload-artifact@v6
+        if: ${{ always() }}
+        with:
+          name: samples-probe
+          path: samples.jsonl
+          if-no-files-found: warn
+  part1:
+    needs: probe
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 305
+    steps:
+      - uses: actions/checkout@v6
+      - run: node measure.mjs 1
+        env:
+          TDX_CLIENT_ID: ${{ secrets.TDX_CLIENT_ID }}
+          TDX_CLIENT_SECRET: ${{ secrets.TDX_CLIENT_SECRET }}
+      - uses: actions/upload-artifact@v6
+        if: ${{ always() }}
+        with:
+          name: samples-1
+          path: samples.jsonl
+          if-no-files-found: warn
+  part2:
+    needs: part1
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 305
+    steps:
+      - uses: actions/checkout@v6
+      - run: node measure.mjs 2
+        env:
+          TDX_CLIENT_ID: ${{ secrets.TDX_CLIENT_ID }}
+          TDX_CLIENT_SECRET: ${{ secrets.TDX_CLIENT_SECRET }}
+      - uses: actions/upload-artifact@v6
+        if: ${{ always() }}
+        with:
+          name: samples-2
+          path: samples.jsonl
+          if-no-files-found: warn
+  part3:
+    needs: part2
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 305
+    steps:
+      - uses: actions/checkout@v6
+      - run: node measure.mjs 3
+        env:
+          TDX_CLIENT_ID: ${{ secrets.TDX_CLIENT_ID }}
+          TDX_CLIENT_SECRET: ${{ secrets.TDX_CLIENT_SECRET }}
+      - uses: actions/upload-artifact@v6
+        if: ${{ always() }}
+        with:
+          name: samples-3
+          path: samples.jsonl
+          if-no-files-found: warn
+  part4:
+    needs: part3
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 305
+    steps:
+      - uses: actions/checkout@v6
+      - run: node measure.mjs 4
+        env:
+          TDX_CLIENT_ID: ${{ secrets.TDX_CLIENT_ID }}
+          TDX_CLIENT_SECRET: ${{ secrets.TDX_CLIENT_SECRET }}
+      - uses: actions/upload-artifact@v6
+        if: ${{ always() }}
+        with:
+          name: samples-4
+          path: samples.jsonl
+          if-no-files-found: warn
+  part5:
+    needs: part4
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 305
+    steps:
+      - uses: actions/checkout@v6
+      - run: node measure.mjs 5
+        env:
+          TDX_CLIENT_ID: ${{ secrets.TDX_CLIENT_ID }}
+          TDX_CLIENT_SECRET: ${{ secrets.TDX_CLIENT_SECRET }}
+      - uses: actions/upload-artifact@v6
+        if: ${{ always() }}
+        with:
+          name: samples-5
+          path: samples.jsonl
+          if-no-files-found: warn
