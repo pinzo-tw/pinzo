@@ -1,0 +1,114 @@
+[
+ {
+  "name": "leg-today",
+  "path": "AvailableSeatStatus/Train/Leg/TrainDate/2026-12-30",
+  "at": "2026-12-30T03:43:32.201Z",
+  "status": 200,
+  "bytes": 269607,
+  "lastModified": "Wed, 30 Dec 2026 03:40:08 GMT"
+ },
+ {
+  "name": "od-today",
+  "path": "AvailableSeatStatus/Train/OD/TrainDate/2026-12-30",
+  "at": "2026-12-30T03:43:48.509Z",
+  "status": 200,
+  "bytes": 1301222,
+  "lastModified": "Wed, 30 Dec 2026 03:40:08 GMT"
+ },
+ {
+  "name": "leg-d3",
+  "path": "AvailableSeatStatus/Train/Leg/TrainDate/2027-01-02",
+  "at": "2026-12-30T03:44:05.843Z",
+  "status": 200,
+  "bytes": 411496,
+  "lastModified": "Wed, 30 Dec 2026 03:40:08 GMT"
+ },
+ {
+  "name": "od-d3",
+  "path": "AvailableSeatStatus/Train/OD/TrainDate/2027-01-02",
+  "at": "2026-12-30T03:44:22.725Z",
+  "status": 200,
+  "bytes": 1922037,
+  "lastModified": "Wed, 30 Dec 2026 03:40:08 GMT"
+ },
+ {
+  "name": "table-today",
+  "path": "DailyTimetable/TrainDate/2026-12-30",
+  "at": "2026-12-30T03:44:40.019Z",
+  "status": 200,
+  "bytes": 241226,
+  "lastModified": "Tue, 01 Dec 2026 17:37:38 GMT"
+ },
+ {
+  "name": "table-d3",
+  "path": "DailyTimetable/TrainDate/2027-01-02",
+  "at": "2026-12-30T03:44:58.302Z",
+  "status": 200,
+  "bytes": 274518,
+  "lastModified": "Wed, 02 Dec 2026 20:37:39 GMT"
+ },
+ {
+  "name": "free-today",
+  "path": "DailyFreeSeatingCar/TrainDate/2026-12-30",
+  "at": "2026-12-30T03:45:15.118Z",
+  "status": 200,
+  "bytes": 9082,
+  "lastModified": "Wed, 30 Dec 2026 03:11:13 GMT"
+ },
+ {
+  "name": "free-d3",
+  "path": "DailyFreeSeatingCar/TrainDate/2027-01-02",
+  "at": "2026-12-30T03:45:32.166Z",
+  "status": 200,
+  "bytes": 10405,
+  "lastModified": "Wed, 30 Dec 2026 03:11:13 GMT"
+ },
+ {
+  "name": "dates",
+  "path": "DailyTimetable/TrainDates",
+  "at": "2026-12-30T03:45:49.088Z",
+  "status": 200,
+  "bytes": 482,
+  "lastModified": null
+ },
+ {
+  "name": "station",
+  "path": "Station",
+  "at": "2026-12-30T03:46:05.659Z",
+  "status": 200,
+  "bytes": 5116,
+  "lastModified": "Mon, 16 Oct 2023 16:00:00 GMT"
+ },
+ {
+  "name": "fare",
+  "path": "ODFare",
+  "at": "2026-12-30T03:46:22.418Z",
+  "status": 200,
+  "bytes": 104829,
+  "lastModified": "Wed, 30 Dec 2026 01:11:12 GMT"
+ },
+ {
+  "name": "alert",
+  "path": "AlertInfo",
+  "at": "2026-12-30T03:46:39.164Z",
+  "status": 200,
+  "bytes": 256,
+  "lastModified": "Wed, 30 Dec 2026 03:45:08 GMT"
+ },
+ {
+  "name": "news",
+  "path": "News",
+  "at": "2026-12-30T03:46:56.131Z",
+  "status": 200,
+  "bytes": 3596,
+  "lastModified": "Wed, 30 Dec 2026 03:40:08 GMT"
+ },
+ {
+  "name": "leg-d27",
+  "path": "AvailableSeatStatus/Train/Leg/TrainDate/2027-01-26",
+  "at": "2026-12-30T03:47:13.256Z",
+  "status": 200,
+  "bytes": 363102,
+  "lastModified": "Wed, 30 Dec 2026 03:45:08 GMT"
+ }
+]
