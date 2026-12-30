@@ -1,110 +1,52 @@
-name: 量測 TDX 更新頻率（暫時）
+name: 每日記錄 TDX 票況狀況（暫時）
 on:
   push:
-    branches: [claude/measure]
+    branches: [claude/measure-daily]
 permissions:
   contents: read
 concurrency:
-  group: measure
-  cancel-in-progress: true
+  group: measure-daily
+  cancel-in-progress: false
 jobs:
-  probe:
+  # 每天要跑哪一種寫在 measure-plan.txt：probe 試跑、window 約 5 小時、full 約 24 小時
+  plan:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
+    outputs:
+      mode: ${{ steps.p.outputs.mode }}
+      parts: ${{ steps.p.outputs.parts }}
+      near: ${{ steps.p.outputs.near }}
+      far: ${{ steps.p.outputs.far }}
     steps:
       - uses: actions/checkout@v6
-      - run: node measure.mjs probe
-        env:
-          TDX_CLIENT_ID: ${{ secrets.TDX_CLIENT_ID }}
-          TDX_CLIENT_SECRET: ${{ secrets.TDX_CLIENT_SECRET }}
-      - uses: actions/upload-artifact@v6
-        if: ${{ always() }}
-        with:
-          name: samples-probe
-          path: samples.jsonl
-          if-no-files-found: warn
-  part1:
-    needs: probe
-    if: ${{ !cancelled() }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 305
-    steps:
-      - uses: actions/checkout@v6
-      - run: node measure.mjs 1
-        env:
-          TDX_CLIENT_ID: ${{ secrets.TDX_CLIENT_ID }}
-          TDX_CLIENT_SECRET: ${{ secrets.TDX_CLIENT_SECRET }}
-      - uses: actions/upload-artifact@v6
-        if: ${{ always() }}
-        with:
-          name: samples-1
-          path: samples.jsonl
-          if-no-files-found: warn
-  part2:
-    needs: part1
-    if: ${{ !cancelled() }}
+      - id: p
+        run: |
+          m=$(sed -n 1p measure-plan.txt); case "$m" in probe|window|full) ;; *) exit 1;; esac
+          echo "mode=$m" >> "$GITHUB_OUTPUT"
+          if [ "$m" = full ]; then echo 'parts=[1,2,3,4,5]'; else echo 'parts=[1]'; fi >> "$GITHUB_OUTPUT"
+          if [ "$m" = full ]; then d=2; else d=1; fi
+          echo "near=$(TZ=Asia/Taipei date -d "+$d day" +%F)" >> "$GITHUB_OUTPUT"
+          echo "far=$(TZ=Asia/Taipei date -d '+6 day' +%F)" >> "$GITHUB_OUTPUT"
+  record:
+    needs: plan
     runs-on: ubuntu-latest
     timeout-minutes: 305
+    strategy:
+      max-parallel: 1
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(needs.plan.outputs.parts) }}
     steps:
       - uses: actions/checkout@v6
-      - run: node measure.mjs 2
+      - run: node measure.mjs ${{ needs.plan.outputs.mode }}
         env:
+          NEAR: ${{ needs.plan.outputs.near }}
+          FAR: ${{ needs.plan.outputs.far }}
           TDX_CLIENT_ID: ${{ secrets.TDX_CLIENT_ID }}
           TDX_CLIENT_SECRET: ${{ secrets.TDX_CLIENT_SECRET }}
       - uses: actions/upload-artifact@v6
         if: ${{ always() }}
         with:
-          name: samples-2
-          path: samples.jsonl
-          if-no-files-found: warn
-  part3:
-    needs: part2
-    if: ${{ !cancelled() }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 305
-    steps:
-      - uses: actions/checkout@v6
-      - run: node measure.mjs 3
-        env:
-          TDX_CLIENT_ID: ${{ secrets.TDX_CLIENT_ID }}
-          TDX_CLIENT_SECRET: ${{ secrets.TDX_CLIENT_SECRET }}
-      - uses: actions/upload-artifact@v6
-        if: ${{ always() }}
-        with:
-          name: samples-3
-          path: samples.jsonl
-          if-no-files-found: warn
-  part4:
-    needs: part3
-    if: ${{ !cancelled() }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 305
-    steps:
-      - uses: actions/checkout@v6
-      - run: node measure.mjs 4
-        env:
-          TDX_CLIENT_ID: ${{ secrets.TDX_CLIENT_ID }}
-          TDX_CLIENT_SECRET: ${{ secrets.TDX_CLIENT_SECRET }}
-      - uses: actions/upload-artifact@v6
-        if: ${{ always() }}
-        with:
-          name: samples-4
-          path: samples.jsonl
-          if-no-files-found: warn
-  part5:
-    needs: part4
-    if: ${{ !cancelled() }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 305
-    steps:
-      - uses: actions/checkout@v6
-      - run: node measure.mjs 5
-        env:
-          TDX_CLIENT_ID: ${{ secrets.TDX_CLIENT_ID }}
-          TDX_CLIENT_SECRET: ${{ secrets.TDX_CLIENT_SECRET }}
-      - uses: actions/upload-artifact@v6
-        if: ${{ always() }}
-        with:
-          name: samples-5
+          name: samples-${{ matrix.part }}
           path: samples.jsonl
           if-no-files-found: warn
