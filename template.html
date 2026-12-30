@@ -534,21 +534,35 @@ html:has(dialog[open]:not(.inlineGuide)){overflow:hidden}
  .noSide,.noMeta{font-size:.875rem;color:var(--muted);white-space:nowrap}
  .noMeta{display:block}
  .meta{align-items:baseline}.meta>span{line-height:1.5}
- #app:not(.slim) .facts:has(.sep) .noSide{display:block;position:relative;top:.12rem;margin-left:auto;align-self:center;line-height:1.2}
+ #app:not(.slim) .facts:has(.sep) .noSide,.ruler .noSide{display:block;position:relative;top:.12rem;margin-left:auto;align-self:center;line-height:1.2}
  #app:not(.slim) .facts:has(.sep) .noMeta{display:none}
  #app:not(.slim) .facts:has(.sep) .cut{display:block;flex:0 0 100%;height:0;margin-block:-.4rem -.2rem}
  .facts:not(:has(.sep)){column-gap:.6rem}
  .facts:not(:has(.sep)) .meta{column-gap:.5rem}
  .slim .facts:has(.sep) .badges{flex:1 0 100%;flex-wrap:wrap}
+ /* 三段座位加車次放不進同一行：車次併到下面那行 */
+ #app.snug .facts:has(.sep ~ .badge ~ .sep) .badges{flex:1 0 100%;flex-wrap:wrap}
+ #app.snug .facts:has(.sep ~ .badge ~ .sep) .noSide{display:none}
+ #app.snug .facts:has(.sep ~ .badge ~ .sep) .noMeta{display:block}
+ /* 「可能站」和時間、換座、人數放不進同一行：每班車都固定分兩行 */
+ .long .facts:has(.sep) .meta,.slim .meta{flex:1 0 100%}
+ .long .meta{justify-content:flex-end}
+ /* 字很大，時間和票價放不進同一行：票價固定在第二行，全部靠左 */
+ .slim .summary .timing{flex:1 0 100%}
+ .slim .summary .amount{flex:1 0 100%;margin-left:0;text-align:left}
+ .slim .meta{justify-content:flex-start}
 }
+.ruler{position:absolute;left:0;top:0;display:flex;gap:.8rem;visibility:hidden;white-space:nowrap;pointer-events:none}
+.ruler>*{flex:none}
+.ruler .risk{font-size:.875rem}
+#rulers{position:relative;height:0;overflow:hidden}
+@media(min-width:60rem){#rulers{display:none}}
+@media(max-width:59.999rem){.summary .badge{height:max(1.56rem,1.6em)}}
 @media(max-width:47.99rem){.facts:not(:has(.sep)):has(.risk),.facts:not(:has(.sep)):has(.risk) .meta{column-gap:.33rem}}
 @media(max-width:22rem){.dateF select{padding-inline:1.6em}}
 @media(max-width:59.999rem){
  .summary{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .8rem;padding-right:calc(3.5% + 2.6rem)}
  .places strong{white-space:nowrap}
- .slim .facts{display:contents}
- .slim .badges{order:3}.slim .combo>.risk{order:4}.slim .summary .amount{order:5}
- .slim .meta{order:6;flex:1 0 100%;margin-left:0}
  .tight .leg,.tight .legs:not(.track) .leg{grid-template-columns:1fr auto;gap:.5rem}
  .tight .legCab{grid-column:1;flex-direction:row;align-items:center;gap:.45rem}
  .tight .legFare{grid-column:2;grid-row:1 / 3}
@@ -613,7 +627,7 @@ html:has(dialog[open]:not(.inlineGuide)){overflow:hidden}
 .dim .number,.dim .timing b,.dim .amount{font-weight:600}
 .dim .badge{background:none;border:1.5px solid #b5b2a8;color:#706e67}
 .onlyFree{display:inline-flex;flex-wrap:wrap;gap:.1rem .8em;line-height:1.35;color:var(--muted)}
-.slim .onlyFree{order:4}
+
 .allFree{margin:0 0 .9rem;padding:.75rem 1rem;border-left:5px solid var(--orange);background:var(--tint);line-height:1.5}
 .allFree strong{display:block;font-size:1.05rem}
 /* 骨架畫面：等票況時先浮現結果的外框。沿用班次表的排版，高度才會一致；灰色塊裡沒有任何文字 */
@@ -642,12 +656,13 @@ html:has(dialog[open]:not(.inlineGuide)){overflow:hidden}
 /* 越往下越淡 */
 #ghost .table{-webkit-mask-image:linear-gradient(#000 22%,rgb(0 0 0/.22));mask-image:linear-gradient(#000 22%,rgb(0 0 0/.22))}
 /* 一列接一列：上一列還在變清楚，下一列就開始；每列先出現格線，再由左到右出現灰色塊 */
+/* 淡入只改變濃淡，沒有東西在移動，所以開著「減少動態效果」也保留；一明一暗的重複閃動則拿掉 */
+.ghostNote,#ghost .thead,.ghostRow{animation:appear .9s cubic-bezier(.3,.1,.4,1) var(--at,0s) both}
+#ghost .thead{--at:.12s}
+.ghostRow:nth-child(2){--at:.35s}.ghostRow:nth-child(3){--at:.7s}.ghostRow:nth-child(4){--at:1.05s}.ghostRow:nth-child(5){--at:1.4s}.ghostRow:nth-child(6){--at:1.75s}
+.ghostRow .number,.ghostRow .noSide,.ghostRow .timing,.ghostRow .badges,.ghostRow .risk,.ghostRow .changes,.ghostRow .meta,.ghostRow .amount{animation:appear .8s ease-out calc(var(--at) + var(--in,0s)) both}
+.ghostRow .timing{--in:.06s}.ghostRow .badges{--in:.12s}.ghostRow .risk{--in:.16s}.ghostRow .meta,.ghostRow .changes{--in:.2s}.ghostRow .amount,.ghostRow .noSide{--in:.24s}.ghostRow .number{--in:.28s}
 @media(prefers-reduced-motion:no-preference){
- .ghostNote,#ghost .thead,.ghostRow{animation:appear .9s cubic-bezier(.3,.1,.4,1) var(--at,0s) both}
- #ghost .thead{--at:.12s}
- .ghostRow:nth-child(2){--at:.35s}.ghostRow:nth-child(3){--at:.7s}.ghostRow:nth-child(4){--at:1.05s}.ghostRow:nth-child(5){--at:1.4s}.ghostRow:nth-child(6){--at:1.75s}
- .ghostRow .number,.ghostRow .noSide,.ghostRow .timing,.ghostRow .badges,.ghostRow .risk,.ghostRow .changes,.ghostRow .meta,.ghostRow .amount{animation:appear .8s ease-out calc(var(--at) + var(--in,0s)) both}
- .ghostRow .timing{--in:.06s}.ghostRow .badges{--in:.12s}.ghostRow .risk{--in:.16s}.ghostRow .meta,.ghostRow .changes{--in:.2s}.ghostRow .amount,.ghostRow .noSide{--in:.24s}.ghostRow .number{--in:.28s}
  #ghost i,#ghost .badge{animation:breathe 1.4s ease-in-out calc(var(--at,0s) + 1.1s) infinite alternate}
 }
 @keyframes appear{from{opacity:0}}
@@ -724,6 +739,11 @@ html:has(dialog[open]:not(.inlineGuide)){overflow:hidden}
  <div class="srOnly" id="resultAlert" role="status" aria-live="polite" aria-atomic="true"></div>
  <section id="results" aria-label="查詢結果" aria-describedby="sourceNote" tabindex="-1" hidden></section>
   <span id="ruler" aria-hidden="true">國國國國國國國國國國</span>
+  <div id="rulers">
+  <span id="rulerLine" class="ruler" aria-hidden="true"><span class="timing"><b>00:00</b><svg><use href="#rail"/></svg><b>00:00</b></span><span class="amount"><small>約 NT$</small> <span class="sum">00,000</span></span></span>
+  <span id="rulerSeat" class="ruler" aria-hidden="true"><span class="badges"><span class="badge">標準座</span><span class="sep">→</span><span class="badge">標準座</span><span class="sep">→</span><span class="badge">標準座</span></span><span class="noSide">0000 次</span></span>
+  <span id="rulerMeta" class="ruler" aria-hidden="true"><span class="risk">可能站 100 分</span><span class="meta"><span class="mobileDuration">100 分</span><span class="changes">換座 2 次</span><span class="mobileQty">10 人</span></span></span>
+  </div>
  <footer>
   <p id="queryInfo"></p>
   <p class="helpLink"><button type="button" id="showTerms" aria-haspopup="dialog">使用說明與聲明</button>__FEEDBACK__</p>
@@ -1547,7 +1567,7 @@ let ghostTimer=0;
 function hideGhost(){clearTimeout(ghostTimer);$('ghost').hidden=true;$('ghost').replaceChildren()}
 // 結果到了就馬上換上，不等動畫播完。每一列從外框當下的濃淡接著變清楚，還沒浮現的列也不會忽然跳出來
 function settleGhost(){
- const rows=$('ghost').hidden||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?[]:[...$('ghost').querySelectorAll('.thead,.ghostRow')].map(e=>+getComputedStyle(e).opacity);
+ const rows=$('ghost').hidden?[]:[...$('ghost').querySelectorAll('.thead,.ghostRow')].map(e=>+getComputedStyle(e).opacity);
  hideGhost();
  if(!rows.length)return;
  const fade=(e,from,ms)=>e?.animate?.([{opacity:from},{opacity:1}],{duration:ms,easing:'ease-out'});
@@ -1694,7 +1714,9 @@ function measure(){
  showPicked();
  const ten=$('ruler').getBoundingClientRect().width;
  if(ten)$('app').classList.toggle('tight',document.querySelector('main').clientWidth/(ten/10)<22);
- if(ten)$('app').classList.toggle('slim',document.querySelector('main').clientWidth/(ten/10)<20.3);
+ // 班次列放不放得下，直接量畫面上的字：各手機的字體和放大倍率不同，只用字數估會估錯
+ const room=document.querySelector('main').clientWidth*.93-parseFloat(getComputedStyle(document.documentElement).fontSize)*1.9;
+ for(const [name,id] of [['slim','rulerLine'],['snug','rulerSeat'],['long','rulerMeta']])$('app').classList.toggle(name,$(id).getBoundingClientRect().width>room);
  if(ten)$('app').classList.toggle('narrow',document.querySelector('main').clientWidth/(ten/10)<16);
  // 日期和人數放不進同一列，就各自一列
  const fields=document.querySelector('.fields');

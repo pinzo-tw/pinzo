@@ -11,7 +11,7 @@ const playwright = createRequire(import.meta.url)('playwright');
 
 const ENGINES = (process.argv[2] || 'chromium,webkit').split(',');
 const NAMES = {chromium: 'Chrome 核心', webkit: 'Safari 核心'};
-const PHONES = [320, 360, 375, 390, 430], PHONE_ZOOM = [1, 1.15, 1.27, 1.4, 1.5, 2];
+const PHONES = [320, 360, 375, 390, 402, 430], PHONE_ZOOM = [1, 1.15, 1.25, 1.33, 1.4, 1.5, 2];
 const WIDE = [[820, 1], [768, 1], [768, 1.15], [1280, 1], [1280, 1.15]];
 
 // ---- 假的 TDX：虛構班次，座位狀態刻意混合有座、有限、無座 ----
@@ -115,6 +115,16 @@ function inspect(width) {
   // 每班車的車次剛好出現一次；座位標籤要完整留在畫面內
   for (const t of document.querySelectorAll('.train')) if (seen(t) && [...t.querySelectorAll('.number,.noSide,.noMeta')].filter(seen).length !== 1) bad.add('車次沒有剛好出現一次');
   for (const e of document.querySelectorAll('.summary .badge')) if (seen(e) && e.getBoundingClientRect().right > e.closest('.summary').getBoundingClientRect().right + 1) bad.add('座位標籤超出畫面');
+  // 手機：座位標籤不能黏在時間旁邊；票價要嘛每班都和時間同一行，要嘛每班都在下一行
+  if (width < 960) {
+    const spots = new Set();
+    for (const t of document.querySelectorAll('.train')) if (seen(t)) {
+      const [a, m, g] = ['.timing', '.amount', '.badges'].map(x => t.querySelector(x).getBoundingClientRect());
+      if (g.top < a.bottom - 4) bad.add('座位標籤黏在時間旁邊');
+      spots.add(m.top > a.bottom - 6 ? '下一行' : '同一行');
+    }
+    if (spots.size > 1) bad.add('票價的位置每班不一樣');
+  }
   cross('.leg', '.places strong,.badge,.legMoney,.risk'); cross('.planHead', '.compact,strong'); cross('.cheaper', 'b,span'); cross('.helpLink', 'button,a');
   for (const e of document.querySelectorAll('.places strong,.badge,.amount')) if (seen(e) && e.offsetHeight > parseFloat(getComputedStyle(e).fontSize) * 2.7) bad.add('不該拆行：' + label(e));
   if (document.documentElement.scrollWidth > width + 1) bad.add('整頁可以左右滑動');
@@ -221,7 +231,7 @@ for (const engine of ENGINES) {
         const n = await page.locator('.train').count(); expect(n >= 5, '查到的班次太少');
         await look('班次列表');
         // 一般字級、390 以上的手機，5 位數以內的票價要和時間同一行
-        if (phone && zoom === 1 && width >= 390) expect(await page.evaluate(() => [...document.querySelectorAll('.train')].every(t => { const a = t.querySelector('.timing').getBoundingClientRect(), b = t.querySelector('.amount').getBoundingClientRect(); return Math.abs((a.top + a.bottom) - (b.top + b.bottom)) < 16; })), '票價被擠到下一行');
+        if (phone && zoom <= 1.25 && width >= 390) expect(await page.evaluate(() => [...document.querySelectorAll('.train')].every(t => { const a = t.querySelector('.timing').getBoundingClientRect(), b = t.querySelector('.amount').getBoundingClientRect(); return Math.abs((a.top + a.bottom) - (b.top + b.bottom)) < 16; })), '票價被擠到下一行');
         // 每一種座位搭配都展開看
         for (let i = 0; i < Math.min(n, 8); i++) await page.locator('.train').nth(i).locator('.summary').click();
         if (from === 'B' && !(await page.isVisible('#d0142'))) await page.click('#t0142 .summary');
@@ -270,6 +280,10 @@ for (const engine of ENGINES) {
         await page.click('#queryButton'); await page.waitForSelector('#ghost', {state: 'visible', timeout: 1200});
         expect(!(await page.isVisible('#results')) && !/\d/.test(await page.evaluate(() => [...document.querySelectorAll('.ghostNote,.ghostRow')].map(e => e.textContent).join(''))), '等待時的外框裡有數字，或舊結果還在');
         await page.waitForTimeout(700);
+        // 開著「減少動態效果」：保留淡入，不能有重複閃動
+        const moves = () => page.evaluate(() => ['.ghostRow', '#ghost i'].map(x => getComputedStyle(document.querySelector(x)).animationName).join());
+        const full = await moves(); await page.emulateMedia({reducedMotion: 'reduce'}); const calm = await moves(); await page.emulateMedia({reducedMotion: 'no-preference'});
+        expect(full === 'appear,breathe' && calm === 'appear,none', '等待外框的動態不對：' + full + ' / ' + calm);
         const seen = await page.evaluate(() => [...document.querySelectorAll('.ghostRow')].map(e => +getComputedStyle(e).opacity));
         expect(seen[0] > seen[1] && seen[1] > seen[3] && seen[4] < .1, '外框沒有一列接一列浮現：' + seen);
         await page.waitForTimeout(600); const [note, first] = [await top('.ghostNote'), await top('.ghostRow')]; await look('等待中的外框');
