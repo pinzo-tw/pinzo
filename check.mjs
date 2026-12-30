@@ -111,7 +111,10 @@ function inspect(width) {
       }));
     }
   };
-  cross('#mode', 'span'); cross('.summary', '.number,.timing,.amount,.toggle,.badge,.risk,.changes,.mobileDuration,.mobileQty');
+  cross('#mode', 'span'); cross('.summary', '.number,.noSide,.noMeta,.timing,.amount,.toggle,.badge,.risk,.changes,.mobileDuration,.mobileQty');
+  // 每班車的車次剛好出現一次；座位標籤要完整留在畫面內
+  for (const t of document.querySelectorAll('.train')) if (seen(t) && [...t.querySelectorAll('.number,.noSide,.noMeta')].filter(seen).length !== 1) bad.add('車次沒有剛好出現一次');
+  for (const e of document.querySelectorAll('.summary .badge')) if (seen(e) && e.getBoundingClientRect().right > e.closest('.summary').getBoundingClientRect().right + 1) bad.add('座位標籤超出畫面');
   cross('.leg', '.places strong,.badge,.legMoney,.risk'); cross('.planHead', '.compact,strong'); cross('.cheaper', 'b,span'); cross('.helpLink', 'button,a');
   for (const e of document.querySelectorAll('.places strong,.badge,.amount')) if (seen(e) && e.offsetHeight > parseFloat(getComputedStyle(e).fontSize) * 2.7) bad.add('不該拆行：' + label(e));
   if (document.documentElement.scrollWidth > width + 1) bad.add('整頁可以左右滑動');
@@ -143,7 +146,7 @@ function inspect(width) {
   const text = e => { const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT, n => n.data.trim() && !n.parentElement.closest('.dayMarker') ? 1 : 3), a = []; while (w.nextNode()) { const g = document.createRange(); g.selectNodeContents(w.currentNode); a.push(g.getBoundingClientRect()); } return {left: Math.min(...a.map(r => r.left)), right: Math.max(...a.map(r => r.right))}; };
   for (const table of document.querySelectorAll('.table')) {
     const head = table.querySelector('.thead'); if (!head || !seen(head)) continue;
-    const [no, , combo, changes, amount] = head.children, [dep, arr] = head.querySelectorAll('.timing>span'), ends = [];
+    const [, combo, changes, amount, no] = head.children, [dep, arr] = head.querySelectorAll('.timing>span'), ends = [];
     for (const t of table.querySelectorAll('.train')) {
       const b = t.querySelectorAll('.timing b'), c = text(t.querySelector('.changes')), m = text(t.querySelector('.amount')), parts = [...t.querySelectorAll('.combo .badge,.combo .risk,.combo .onlyFree,.combo .ok')].filter(seen).map(e => e.getBoundingClientRect());
       const k = {left: Math.min(...parts.map(r => r.left)), right: Math.max(...parts.map(r => r.right))};
