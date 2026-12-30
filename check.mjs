@@ -150,7 +150,9 @@ function inspect(width) {
   const swap = document.querySelector('#swapRoute').getBoundingClientRect(), [from, to] = [...document.querySelectorAll('.pair .show')].map(e => { const b = at(e.querySelector('b')), s = parseFloat(getComputedStyle(e).fontSize); return {left: b.left, right: b.right + s * .52}; });
   same('交換按鈕', mid(swap), mid(document.querySelector('.pair').getBoundingClientRect())); if (from.right > swap.left - 2 || to.left < swap.right + 2) bad.add('站名和交換按鈕太擠');
   const [lo, hi] = ['#lo', '#hi'].map(x => document.querySelector(x).parentElement), dash = lo.nextElementSibling;
-  if (Math.abs(lo.offsetTop - hi.offsetTop) < 3) same('「–」', mid(at(dash)), (at(lo.querySelector('b')).right + parseFloat(getComputedStyle(lo.querySelector('.show')).fontSize) * .94 + at(hi.querySelector('b')).left) / 2, 5); // 左邊算到箭頭為止
+  // 選到「次日」時兩邊的字不一樣長，改看「–」是否在兩個時間欄的正中間
+  if (hi.innerText.includes('次日')) { if (Math.abs(lo.offsetTop - hi.offsetTop) > 2) bad.add('兩個時間不在同一行'); same('「–」', mid(at(dash)), (lo.getBoundingClientRect().left + hi.getBoundingClientRect().right) / 2); }
+  else if (Math.abs(lo.offsetTop - hi.offsetTop) < 3) same('「–」', mid(at(dash)), (at(lo.querySelector('b')).right + parseFloat(getComputedStyle(lo.querySelector('.show')).fontSize) * .94 + at(hi.querySelector('b')).left) / 2, 5); // 左邊算到箭頭為止
   if (Math.abs(lo.offsetTop - hi.offsetTop) < 3) { const g = at(dash), t = at(lo.querySelector('b')); if (Math.abs(g.top + g.bottom - t.top - t.bottom) > 3) bad.add('「–」和時間高低不齊'); }
   // 班次表：標題中間要對齊下面內容的中間；隱形的字不算
   const text = e => { const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT, n => n.data.trim() && !n.parentElement.closest('.dayMarker') ? 1 : 3), a = []; while (w.nextNode()) { const g = document.createRange(); g.selectNodeContents(w.currentNode); a.push(g.getBoundingClientRect()); } return {left: Math.min(...a.map(r => r.left)), right: Math.max(...a.map(r => r.right))}; };
@@ -204,6 +206,21 @@ for (const engine of ENGINES) {
       await page.click('#agree');
       expect(!(await page.isVisible('#gate')), '確認後聲明沒有關閉');
       await look('首頁');
+      // 晚上的情境：20:30 起，結束時間選得到較寬的「次日」。不管幾點執行都要檢查到
+      const night = await page.evaluate(() => {
+        const put = (id, v) => { const s = document.querySelector(id); s.value = v; s.dispatchEvent(new Event('change', {bubbles: true})); };
+        const hi = document.querySelector('#hi'), day = document.querySelector('#day'), before = [day.value, document.querySelector('#lo').value, hi.value];
+        put('#day', day.options[1].value); put('#lo', '20:30'); const late = [...hi.options].find(o => o.text.startsWith('次日')); if (late) put('#hi', late.value);
+        return late ? before : null;
+      });
+      expect(night, '20:30 起的查詢選不到次日'); await look('晚上的查詢');
+      if (night && !phone && await page.evaluate(() => getComputedStyle(document.querySelector('#lo')).appearance === 'base-select')) for (const last of [true, false]) {
+        await page.evaluate(last => { const s = document.querySelector('#hi'); s.value = [...s.options].find(o => o.text.startsWith('次日') === last).value; s.dispatchEvent(new Event('change', {bubbles: true})); }, last);
+        await page.click('#hi'); await page.waitForTimeout(100);
+        expect(await page.evaluate(() => { const s = document.querySelector('#hi'), b = s.getBoundingClientRect(); return [...s.options].every(o => { const g = document.createRange(); g.selectNodeContents(o); const t = g.getBoundingClientRect(); return Math.abs(t.left + t.right - b.left - b.right) < 4; }); }), '晚上拉開結束時間，選項沒有置中');
+        await page.keyboard.press('Escape'); await page.waitForTimeout(60);
+      }
+      if (night) await page.evaluate(v => ['#day', '#lo', '#hi'].forEach((id, i) => { const s = document.querySelector(id); s.value = v[i]; s.dispatchEvent(new Event('change', {bubbles: true})); }), night);
       // 出發／抵達直接點選：點了要換過去，兩個都要好按（手機至少 44 高）
       for (const m of ['arr', 'dep']) { await hit(page.locator(`#mode label:has(#${m})`)); expect(await page.isChecked('#' + m), '出發／抵達點了沒有換'); }
       if (phone) expect(await page.evaluate(() => [...document.querySelectorAll('#mode label')].every(l => { const r = l.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; return [-21, 21].every(d => l.contains(document.elementFromPoint(x, y + d))); })), '出發／抵達按鈕太矮，不好按');
@@ -271,6 +288,23 @@ for (const engine of ENGINES) {
       expect(await legs(friend) === await legs(page), '朋友打開分享連結，看到的座位搭配不同'); await friend.close();
       await page.click('#showTerms'); expect(await page.isVisible('#howTo') && (await page.innerText('#howTo')).startsWith('拼座是什麼？'), '使用說明打不開'); await look('使用說明');
       await page.click('#agree'); expect(!(await page.isVisible('#gate')), '使用說明關不掉');
+      // 票況時間只在頁首寫一次。平常結果上方沒有提醒，資料太舊或營運異常時才出現，而且要捲到看得到的地方
+      const times = () => page.evaluate(() => (document.body.innerText.match(/上次更新於|前的票況|剛更新的票況|票況時間/g) || []).join());
+      expect(await times() === '上次更新於' && !(await page.isVisible('#sourceNote')), '票況時間不只一處：' + await times());
+      if (zoom === 1) {
+        for (const [change, want] of [[d => ({...d, srcMs: Date.now() - 20 * 3600000}), '票況可能差很多'], [d => ({...d, alert: 'warn'}), '高鐵營運異常，請先看高鐵公告']]) {
+          const fake = async r => { const got = await r.fetch(); await r.fulfill({response: got, json: change(await got.json())}); };
+          const data = u => u.origin === url && u.pathname.includes('/data/'); await page.route(data, fake);
+          const today = await page.evaluate(() => document.querySelector('#day').options[0].value), old = await page.inputValue('#day');
+          if (want.startsWith('高鐵')) await page.evaluate(d => { const s = document.querySelector('#day'); s.value = d; s.dispatchEvent(new Event('change', {bubbles: true})); }, today);
+          await page.evaluate(() => scrollTo(0, 0)); await page.click('#queryButton'); await page.waitForSelector('#sourceNote:not([hidden])', {timeout: 6000}).catch(() => {});
+          await page.waitForTimeout(700); const said = await page.isVisible('#sourceNote') ? await page.innerText('#sourceNote') : '（沒有出現）';
+          expect(said === want, '提醒不對：要「' + want + '」，實際「' + said + '」');
+          expect(await page.evaluate(() => { const r = document.querySelector('#sourceNote').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }), '提醒沒有捲到看得到的地方');
+          expect(await times() === '上次更新於', '有提醒時，票況時間不只一處'); await look('有提醒時');
+          await page.unroute(data, fake); await page.evaluate(d => { const s = document.querySelector('#day'); s.value = d; s.dispatchEvent(new Event('change', {bubbles: true})); }, old);
+        }
+      }
       // 骨架畫面：等得久才浮現，外框裡不能有像車次或票價的字，位置要和結果一樣，換上結果後要消失；很快查到就不能閃一下
       if (zoom === 1) {
         let delay = 2200;
@@ -278,7 +312,7 @@ for (const engine of ENGINES) {
         await page.route(u => u.origin === url && u.pathname.includes('/data/'), slow);
         const top = sel => page.evaluate(x => Math.round(document.querySelector(x).getBoundingClientRect().top + scrollY), sel);
         await page.click('#queryButton'); await page.waitForSelector('#ghost', {state: 'visible', timeout: 1200});
-        expect(!(await page.isVisible('#results')) && !/\d/.test(await page.evaluate(() => [...document.querySelectorAll('.ghostNote,.ghostRow')].map(e => e.textContent).join(''))), '等待時的外框裡有數字，或舊結果還在');
+        expect(!(await page.isVisible('#results')) && !/\d/.test(await page.evaluate(() => [...document.querySelectorAll('.ghostRow')].map(e => e.textContent).join(''))), '等待時的外框裡有數字，或舊結果還在');
         await page.waitForTimeout(700);
         // 開著「減少動態效果」：保留淡入，不能有重複閃動
         const moves = () => page.evaluate(() => ['.ghostRow', '#ghost i'].map(x => getComputedStyle(document.querySelector(x)).animationName).join());
@@ -286,10 +320,10 @@ for (const engine of ENGINES) {
         expect(full === 'appear,breathe' && calm === 'appear,none', '等待外框的動態不對：' + full + ' / ' + calm);
         const seen = await page.evaluate(() => [...document.querySelectorAll('.ghostRow')].map(e => +getComputedStyle(e).opacity));
         expect(seen[0] > seen[1] && seen[1] > seen[3] && seen[4] < .1, '外框沒有一列接一列浮現：' + seen);
-        await page.waitForTimeout(600); const [note, first] = [await top('.ghostNote'), await top('.ghostRow')]; await look('等待中的外框');
+        await page.waitForTimeout(600); const first = await top('.ghostRow'); await look('等待中的外框');
         await page.waitForSelector('.train'); expect(await page.isEnabled('.train .summary') && !(await page.isVisible('#ghost')), '結果出來後外框沒有消失');
         await page.waitForTimeout(100);
-        expect(Math.abs(await top('#sourceNote') - note) <= 2 && Math.abs(await top('#results .train') - first) <= 2, '等待的外框和結果位置不同，畫面會跳動');
+        expect(Math.abs(await top('#results .train') - first) <= 2, '等待的外框和結果位置不同，畫面會跳動');
         delay = 0; await page.evaluate(() => { window.flashed = false; new MutationObserver(() => { if (!document.querySelector('#ghost').hidden) window.flashed = true; }).observe(document.querySelector('#ghost'), {attributes: true}); });
         const took = Date.now(); await page.click('#queryButton'); await page.waitForSelector('.train'); const ms = Date.now() - took;
         await page.waitForTimeout(400); expect(ms > 250 || !(await page.evaluate(() => window.flashed)), '很快就查到，外框卻閃了一下');
