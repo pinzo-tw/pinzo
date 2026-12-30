@@ -503,6 +503,8 @@ html:has(dialog[open]:not(.inlineGuide)){overflow:hidden}
 #query .select:has(select:disabled) .show{opacity:.65}
 .time{display:grid;grid-template-columns:auto minmax(max-content,1fr) auto minmax(max-content,1fr);align-items:center}
 .time .select{border:0}
+/* 晚上查詢時，結束時間會變成較寬的「次日 00:30」。放不下時兩個時間一起縮小，「–」才會留在正中間 */
+.time .select{font-size:calc(var(--value)*var(--late,1))}
 /* 出發／抵達：直接點選。兩個字的粗細相同才會對齊，選中的靠圓點和深色分辨。可以按的範圍和框一樣高 */
 #mode{display:flex;justify-content:center;gap:.5em;min-width:max-content;margin:0;padding:0 .55em;border:0;border-right:2px solid var(--ink);letter-spacing:-.02em}
 #mode label{position:relative;display:block;cursor:pointer}
@@ -607,7 +609,7 @@ html:has(dialog[open]:not(.inlineGuide)){overflow:hidden}
   #query select,#query select::picker(select){appearance:base-select}
   #query select::picker-icon{display:none}
   #query select::picker(select){box-sizing:border-box;margin:4px 0;padding:.3rem 0;border:2px solid var(--ink);border-radius:4px;background:white;color:var(--ink);font-size:1rem;letter-spacing:normal;max-height:min(28rem,50vh - 3.9rem);overflow:auto;scrollbar-width:thin}
-  #query option{display:flex;justify-content:center;align-items:center;min-height:2rem;padding:.2rem .8rem;font-size:1.0625rem;font-weight:600;line-height:1.3;letter-spacing:normal;white-space:nowrap;cursor:pointer}
+  #query option{display:flex;justify-content:center;align-items:center;min-height:2rem;padding:.2rem .3rem;font-size:1.0625rem;font-weight:600;line-height:1.3;letter-spacing:normal;white-space:nowrap;cursor:pointer}
   #query option::checkmark{display:none}
   #query option:hover,#query option:focus{background:#f1eee5;outline:0}
   #query option:focus-visible{outline:3px solid #1655bd;outline-offset:-3px}
@@ -1064,6 +1066,7 @@ function fillTimes(now,reset=false,changed=''){
  }
  $('hi').innerHTML=ends.map(m=>choice(hm(m),(m<lo?'次日 ':'')+hm(m))).join('');
  field('hi',hm(hi));
+ measure(); // 時間的字變長或變短，排法可能要跟著換
 }
 // 今天的末班車都從起站開走了，就先幫用戶選隔天。今天仍然可以自己選
 function startDay(now){
@@ -1704,6 +1707,14 @@ function showAge(){
  const sec=Math.max(0,Math.floor((Date.now()-ms)/1000));
  $('age').textContent=pad(Math.floor(sec/3600))+':'+pad(Math.floor(sec/60)%60)+':'+pad(sec%60);
 }
+// 兩個時間要一樣寬、在同一行，標題和「–」才會在正中間。做不到就一次縮一點
+function fitTimes(){
+ const time=document.querySelector('.time'),[lo,hi]=time.querySelectorAll('.select');
+ for(let k=1;k>=.5;k-=.05){
+  if(k<1)time.style.setProperty('--late',k.toFixed(2));else time.style.removeProperty('--late');
+  if(Math.abs(lo.offsetWidth-hi.offsetWidth)<=2&&Math.abs(lo.offsetTop-hi.offsetTop)<3)return;
+ }
+}
 // 量實際字寬：一列放不下 22 個字，就把乘車明細改成較窄的排法（手機放大字體時也適用）
 function measure(){
  showPicked();
@@ -1716,7 +1727,9 @@ function measure(){
  // 日期和人數放不進同一列，就各自一列
  const fields=document.querySelector('.fields');
  fields.classList.remove('stack');
+ document.querySelector('.time').style.removeProperty('--late');
  fields.classList.toggle('stack',fields.scrollWidth>fields.clientWidth+1);
+ fitTimes();
  // 站名加箭頭比欄位寬，就把兩個站名一起縮到剛好放得下（直接量畫面上的字，手機另外放大文字時也準）
  const pair=document.querySelector('.pair');
  pair.style.removeProperty('--fit');

@@ -150,7 +150,9 @@ function inspect(width) {
   const swap = document.querySelector('#swapRoute').getBoundingClientRect(), [from, to] = [...document.querySelectorAll('.pair .show')].map(e => { const b = at(e.querySelector('b')), s = parseFloat(getComputedStyle(e).fontSize); return {left: b.left, right: b.right + s * .52}; });
   same('交換按鈕', mid(swap), mid(document.querySelector('.pair').getBoundingClientRect())); if (from.right > swap.left - 2 || to.left < swap.right + 2) bad.add('站名和交換按鈕太擠');
   const [lo, hi] = ['#lo', '#hi'].map(x => document.querySelector(x).parentElement), dash = lo.nextElementSibling;
-  if (Math.abs(lo.offsetTop - hi.offsetTop) < 3) same('「–」', mid(at(dash)), (at(lo.querySelector('b')).right + parseFloat(getComputedStyle(lo.querySelector('.show')).fontSize) * .94 + at(hi.querySelector('b')).left) / 2, 5); // 左邊算到箭頭為止
+  // 選到「次日」時兩邊的字不一樣長，改看「–」是否在兩個時間欄的正中間
+  if (hi.innerText.includes('次日')) { if (Math.abs(lo.offsetTop - hi.offsetTop) > 2) bad.add('兩個時間不在同一行'); same('「–」', mid(at(dash)), (lo.getBoundingClientRect().left + hi.getBoundingClientRect().right) / 2); }
+  else if (Math.abs(lo.offsetTop - hi.offsetTop) < 3) same('「–」', mid(at(dash)), (at(lo.querySelector('b')).right + parseFloat(getComputedStyle(lo.querySelector('.show')).fontSize) * .94 + at(hi.querySelector('b')).left) / 2, 5); // 左邊算到箭頭為止
   if (Math.abs(lo.offsetTop - hi.offsetTop) < 3) { const g = at(dash), t = at(lo.querySelector('b')); if (Math.abs(g.top + g.bottom - t.top - t.bottom) > 3) bad.add('「–」和時間高低不齊'); }
   // 班次表：標題中間要對齊下面內容的中間；隱形的字不算
   const text = e => { const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT, n => n.data.trim() && !n.parentElement.closest('.dayMarker') ? 1 : 3), a = []; while (w.nextNode()) { const g = document.createRange(); g.selectNodeContents(w.currentNode); a.push(g.getBoundingClientRect()); } return {left: Math.min(...a.map(r => r.left)), right: Math.max(...a.map(r => r.right))}; };
@@ -204,6 +206,21 @@ for (const engine of ENGINES) {
       await page.click('#agree');
       expect(!(await page.isVisible('#gate')), '確認後聲明沒有關閉');
       await look('首頁');
+      // 晚上的情境：20:30 起，結束時間選得到較寬的「次日」。不管幾點執行都要檢查到
+      const night = await page.evaluate(() => {
+        const put = (id, v) => { const s = document.querySelector(id); s.value = v; s.dispatchEvent(new Event('change', {bubbles: true})); };
+        const hi = document.querySelector('#hi'), day = document.querySelector('#day'), before = [day.value, document.querySelector('#lo').value, hi.value];
+        put('#day', day.options[1].value); put('#lo', '20:30'); const late = [...hi.options].find(o => o.text.startsWith('次日')); if (late) put('#hi', late.value);
+        return late ? before : null;
+      });
+      expect(night, '20:30 起的查詢選不到次日'); await look('晚上的查詢');
+      if (night && !phone && await page.evaluate(() => getComputedStyle(document.querySelector('#lo')).appearance === 'base-select')) for (const last of [true, false]) {
+        await page.evaluate(last => { const s = document.querySelector('#hi'); s.value = [...s.options].find(o => o.text.startsWith('次日') === last).value; s.dispatchEvent(new Event('change', {bubbles: true})); }, last);
+        await page.click('#hi'); await page.waitForTimeout(100);
+        expect(await page.evaluate(() => { const s = document.querySelector('#hi'), b = s.getBoundingClientRect(); return [...s.options].every(o => { const g = document.createRange(); g.selectNodeContents(o); const t = g.getBoundingClientRect(); return Math.abs(t.left + t.right - b.left - b.right) < 4; }); }), '晚上拉開結束時間，選項沒有置中');
+        await page.keyboard.press('Escape'); await page.waitForTimeout(60);
+      }
+      if (night) await page.evaluate(v => ['#day', '#lo', '#hi'].forEach((id, i) => { const s = document.querySelector(id); s.value = v[i]; s.dispatchEvent(new Event('change', {bubbles: true})); }), night);
       // 出發／抵達直接點選：點了要換過去，兩個都要好按（手機至少 44 高）
       for (const m of ['arr', 'dep']) { await hit(page.locator(`#mode label:has(#${m})`)); expect(await page.isChecked('#' + m), '出發／抵達點了沒有換'); }
       if (phone) expect(await page.evaluate(() => [...document.querySelectorAll('#mode label')].every(l => { const r = l.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; return [-21, 21].every(d => l.contains(document.elementFromPoint(x, y + d))); })), '出發／抵達按鈕太矮，不好按');
