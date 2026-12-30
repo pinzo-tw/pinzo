@@ -414,6 +414,7 @@ html:has(dialog[open]:not(.inlineGuide)){overflow:hidden}
 .narrow #ageText{white-space:normal}
 #swapRoute{max-width:100%}
 .narrow .network{display:none}
+.unofficial .limit{display:block}.unofficial .limit span{display:inline-block}
 @media(max-width:48rem){.unofficial .comma{display:none}.unofficial .official{display:block}}
 .unofficial{margin:0 0 14px;padding:10px 0 10px 12px;border-left:4px solid var(--orange);background:var(--paper);font-size:14px;line-height:1.6}
 .banner{margin:0 0 14px;padding:10px 14px;border:2px solid var(--orange);background:var(--paper);font-size:14px;line-height:1.6}
@@ -708,7 +709,7 @@ html:has(dialog[open]:not(.inlineGuide)){overflow:hidden}
    
   </div>
  <div id="app" hidden>
- <p class="unofficial"><span>票況非即時，</span><span id="ageText" hidden>上次更新於 <strong id="age"></strong> 前<span class="comma">，</span></span><span class="official">實際票況以高鐵官方為主。</span></p>
+ <p class="unofficial"><span>票況非即時，</span><span id="ageText" hidden>上次更新於 <strong id="age"></strong> 前<span class="comma">，</span></span><span class="official">實際票況以高鐵官方為主。</span><span class="limit">每個建議最多換座 2 次<span>（買 3 張票）。</span></span></p>
  __BANNER__
  <section class="search" aria-label="查詢高鐵班次">
   <div id="query" role="search" aria-label="查詢班次" hidden>
@@ -752,7 +753,7 @@ html:has(dialog[open]:not(.inlineGuide)){overflow:hidden}
    <p>資料介接「交通部TDX平臺」。</p>
    <p>交通部運輸資料流通服務平臺（TDX），__YEAR__ 年，高鐵每日時刻表、自由座車廂，以及對號座剩餘座位狀態（各相鄰車站區間 Leg，無法取得時改用起訖站區間 OD），API v2。票價依台灣高鐵公告的票價表整理。__FRESH__</p>
    <p>適用<a href="https://data.gov.tw/license/" target="_blank" rel="noopener noreferrer">政府資料開放授權條款第 1 版</a>的開放資料依該條款釋出，使用者遵守各項規定後即可利用。本站自行整理及試算，不代表交通部或台灣高鐵。實際可購票數與價格請至高鐵官網確認。</p>
-   <p>網站版本 3.30.0</p>
+   <p>網站版本 3.30.1</p>
   </details>
   __CONTACT__
  </footer>
