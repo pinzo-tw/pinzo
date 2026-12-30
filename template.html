@@ -303,7 +303,7 @@ footer{display:grid;gap:.4rem;color:var(--muted);font-size:.875rem;padding:1rem 
  .pick .compact{padding-left:.5rem}
 }
 
-#sourceNote{margin-top:.8rem;padding:.6rem .9rem;border-left:4px solid var(--orange);background:var(--tint);color:#72340e;font-size:.98rem;font-weight:650;line-height:1.55;text-wrap:pretty}
+#sourceNote,.ghostNote{margin-top:.8rem;padding:.6rem .9rem;border-left:4px solid var(--orange);background:var(--tint);color:#72340e;font-size:.98rem;font-weight:650;line-height:1.55;text-wrap:pretty}
 #sourceNote + #error:not([hidden]){margin-top:.5rem}
 
 
@@ -633,8 +633,10 @@ html:has(dialog[open]:not(.inlineGuide)){overflow:hidden}
 .allFree strong{display:block;font-size:1.05rem}
 /* 骨架畫面：等票況時先浮現結果的外框。沿用班次表的排版，高度才會一致；灰色塊裡沒有任何文字 */
 #ghost{pointer-events:none}
+#ghost .ghostNote{border-color:#d8d5cb;background:#f3f1ea}
 #ghost .table{margin-top:1.2rem}
 #ghost i{display:inline-block;height:.78em;border-radius:3px;background:#dedbd1;vertical-align:-.04em}
+#ghost .ghostNote i{width:9em}
 #ghost .ghostRow+.ghostRow{border-top:2px solid}
 #ghost .number i{width:2.4em}
 #ghost .noSide i,#ghost .noMeta i{width:3.3em}
@@ -656,7 +658,7 @@ html:has(dialog[open]:not(.inlineGuide)){overflow:hidden}
 #ghost .table{-webkit-mask-image:linear-gradient(#000 22%,rgb(0 0 0/.22));mask-image:linear-gradient(#000 22%,rgb(0 0 0/.22))}
 /* 一列接一列：上一列還在變清楚，下一列就開始；每列先出現格線，再由左到右出現灰色塊 */
 /* 淡入只改變濃淡，沒有東西在移動，所以開著「減少動態效果」也保留；一明一暗的重複閃動則拿掉 */
-#ghost .thead,.ghostRow{animation:appear .9s cubic-bezier(.3,.1,.4,1) var(--at,0s) both}
+.ghostNote,#ghost .thead,.ghostRow{animation:appear .9s cubic-bezier(.3,.1,.4,1) var(--at,0s) both}
 #ghost .thead{--at:.12s}
 .ghostRow:nth-child(2){--at:.35s}.ghostRow:nth-child(3){--at:.7s}.ghostRow:nth-child(4){--at:1.05s}.ghostRow:nth-child(5){--at:1.4s}.ghostRow:nth-child(6){--at:1.75s}
 .ghostRow .number,.ghostRow .noSide,.ghostRow .timing,.ghostRow .badges,.ghostRow .risk,.ghostRow .changes,.ghostRow .meta,.ghostRow .amount{animation:appear .8s ease-out calc(var(--at) + var(--in,0s)) both}
@@ -751,7 +753,7 @@ html:has(dialog[open]:not(.inlineGuide)){overflow:hidden}
    <p>資料介接「交通部TDX平臺」。</p>
    <p>交通部運輸資料流通服務平臺（TDX），__YEAR__ 年，高鐵每日時刻表、自由座車廂，以及對號座剩餘座位狀態（各相鄰車站區間 Leg，無法取得時改用起訖站區間 OD），API v2。票價依台灣高鐵公告的票價表整理。__FRESH__</p>
    <p>適用<a href="https://data.gov.tw/license/" target="_blank" rel="noopener noreferrer">政府資料開放授權條款第 1 版</a>的開放資料依該條款釋出，使用者遵守各項規定後即可利用。本站自行整理及試算，不代表交通部或台灣高鐵。實際可購票數與價格請至高鐵官網確認。</p>
-   <p>網站版本 3.30.2</p>
+   <p>網站版本 3.30.1</p>
   </details>
   __CONTACT__
  </footer>
@@ -1138,16 +1140,20 @@ function sourceNote(lead,rest=''){
  const b=document.createElement('strong');b.textContent=lead;
  n.replaceChildren(b,rest);
 }
+// 用「多久以前」表示，超過一小時只說整數，不把資料說得比實際新
+function ago(ms){
+ const m=Math.max(0,Math.floor(ms/60000));
+ return m<1?'剛更新的票況':m<60?m+' 分鐘前的票況':m<1440?'超過 '+Math.floor(m/60)+' 小時前的票況':'超過 '+Math.floor(m/1440)+' 天前的票況';
+}
 function labelSource(){
  const now=Date.now(),age=now-showing.srcMs;
  const isToday=showing.date===taiwan(now).slice(0,10);
- // 票況時間只寫在頁首的提醒框。這裡只在資料太舊或營運異常時才出現，座位狀態照常顯示
+ // 資料太舊時只在提示加一句「可能差很多」，座位狀態照常顯示
  const stale=age>(isToday?150*60000:15*3600000)||age< -300000;
  const historical=lastGood.historical;
  const before=estimateOnly;
  estimateOnly=historical||stale||failedUpdate;
- const alert=isToday&&showing.alert==='warn';
- sourceNote(alert?'高鐵營運異常':estimateOnly?'票況可能差很多':'',alert?'，請先看高鐵公告':'');
+ sourceNote(ago(age),isToday&&showing.alert==='warn'?'，高鐵營運異常，請先看高鐵公告':estimateOnly?'，可能差很多':'');
  return before!==estimateOnly;
 }
 function invalidate(){
@@ -1387,12 +1393,12 @@ async function runShared(){
 }
 // 結果或錯誤訊息在畫面下方看不到時，自動捲過去，否則手機上會以為按了沒反應
 function reveal(){
- const at=[$('error'),$('sourceNote'),$('results')].find(e=>!e.hidden)||$('results');
+ const at=$('error').hidden?$('sourceNote'):$('error');
  if(at.hidden)return;
  const r=at.getBoundingClientRect();
  if(r.top>=0&&r.top<window.innerHeight*.5)return;
  const calm=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
- window.scrollTo({top:Math.max(0,window.scrollY+r.top-(at===$('results')?2:12)),behavior:calm?'auto':'smooth'});
+ window.scrollTo({top:Math.max(0,window.scrollY+r.top-12),behavior:calm?'auto':'smooth'});
 }
 async function runSearch(){
  if(!gateKeeper.check())return;
@@ -1576,7 +1582,7 @@ function settleGhost(){
 }
 function showGhost(qty){
  const bar='<i></i>',row='<div class="ghostRow"><div class="grid summary"><span class="timing"><b>'+bar+'</b><span class="line">'+bar+'</span>'+icon('rail')+'<b>'+bar+'</b></span><span class="facts"><span class="combo"><span class="badges"><span class="badge"></span><span class="sep">→</span><span class="badge"></span></span><span class="noSide">'+bar+'</span><span class="cut"></span><span class="risk">'+bar+'</span></span><span class="meta"><span class="noMeta">'+bar+'</span><span class="changes">'+bar+'</span><span class="mobileDuration">'+bar+'</span><span class="mobileQty">'+bar+'</span></span></span><span class="amount">'+bar+'</span><span class="number">'+bar+'</span><span class="toggle"></span></div></div>';
- $('ghost').innerHTML='<div class="table">'+tableHead(qty)+row.repeat(5)+'</div>';
+ $('ghost').innerHTML='<p class="ghostNote">'+bar+'</p><div class="table">'+tableHead(qty)+row.repeat(5)+'</div>';
  $('ghost').hidden=false;
  // 外框在畫面下方看不到時，捲到按鈕的位置：按鈕上的說明和外框都看得到，結果出來也不用再捲一次
  if($('ghost').getBoundingClientRect().top<window.innerHeight*.5)return;
@@ -1592,7 +1598,7 @@ function render(){
  // 金額對齊：「約 NT$」同一個開頭、數字同一個結尾，位數少的在中間補看不見的字
  const table=items=>{const cost=t=>current(t).total.toLocaleString('en-US'),wide=Math.max(...items.map(t=>cost(t).length)),pad=t=>'0,000,000'.slice(0,wide-cost(t).length);return '<div class="table">'+tableHead(q.qty)+items.map(t=>card(t,pad(t))).join('')+'</div>'};
  let out='';
- $('queryInfo').textContent='票價以成人全票估算。';
+ $('queryInfo').textContent=`票況時間 ${showing.stamp}，票價以成人全票估算。`;
  for(const t of pure)t.freeOnly=true;
  if(!report.length&&!unsure.length&&pure.length)out+='<p class="allFree"><strong>這段時間拼不出座位，可以換個時段試試。</strong>以下班次只能買自由座。</p>';
  if(report.length||pure.length)out+=table([...report,...pure].sort((a,b)=>cmp(a.rank,b.rank)));
