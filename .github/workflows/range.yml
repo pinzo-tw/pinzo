@@ -1,0 +1,16 @@
+name: 查 TDX 最遠日期（暫時）
+on:
+  push:
+    branches: [claude/measure-range]
+permissions:
+  contents: read
+jobs:
+  range:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+      - run: node range.mjs
+        env:
+          TDX_CLIENT_ID: ${{ secrets.TDX_CLIENT_ID }}
+          TDX_CLIENT_SECRET: ${{ secrets.TDX_CLIENT_SECRET }}
